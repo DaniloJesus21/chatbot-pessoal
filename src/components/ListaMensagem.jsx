@@ -1,6 +1,18 @@
+import { useEffect, useRef } from "react";
+
+import IndicadorDigitando from "./IndicadorDigitando";
 import Mensagem from "./Mensagem";
 
-export default function ListaMensagem({ lista }) {
+export default function ListaMensagem({ lista, botDigitando }) {
+  const listaRef = useRef(null);
+
+  // Depois de cada mudança na lista (ou no "digitando..."), rola até o fim.
+  // Fica num efeito porque só depois do render o elemento novo existe na tela.
+  useEffect(() => {
+    const elemento = listaRef.current;
+    elemento.scrollTo({ top: elemento.scrollHeight, behavior: "smooth" });
+  }, [lista, botDigitando]);
+
   const dataAtual = new Date().toLocaleDateString("pt-BR", {
     day: "numeric",
     month: "long",
@@ -8,7 +20,7 @@ export default function ListaMensagem({ lista }) {
   });
 
   return (
-    <div className="lista">
+    <div className="lista" ref={listaRef} role="log" aria-live="polite">
       <p className="lista-data">{dataAtual}</p>
       {lista.map((mensagem) => (
         <Mensagem
@@ -17,6 +29,7 @@ export default function ListaMensagem({ lista }) {
           remetente={mensagem.remetente}
         />
       ))}
+      {botDigitando && <IndicadorDigitando />}
     </div>
   );
 }
