@@ -1,8 +1,18 @@
-export default function CampoMensagem({ valor, aoDigitar, aoEnviar, desabilitado }) {
+import { useState } from "react";
+
+// O texto digitado é estado local: só este componente precisa dele enquanto
+// o usuário digita. O pai só recebe o texto no momento do envio.
+export default function CampoMensagem({ aoEnviar, desabilitado }) {
+  const [texto, setTexto] = useState("");
+
   // onSubmit fica no <form>: dispara tanto no clique do botão quanto no Enter
   function enviar(evento) {
     evento.preventDefault(); // impede o navegador de recarregar a página
-    aoEnviar();
+
+    const aceita = aoEnviar(texto);
+    if (aceita) {
+      setTexto("");
+    }
   }
 
   return (
@@ -10,12 +20,12 @@ export default function CampoMensagem({ valor, aoDigitar, aoEnviar, desabilitado
       <input
         type="text"
         placeholder="Digite sua mensagem..."
-        value={valor}
+        value={texto}
         aria-label="Mensagem"
-        onChange={aoDigitar}
+        onChange={(evento) => setTexto(evento.target.value)}
         autoFocus
       />
-      <button type="submit" disabled={desabilitado || valor.trim() === ""}>
+      <button type="submit" disabled={desabilitado || texto.trim() === ""}>
         Enviar
       </button>
     </form>
