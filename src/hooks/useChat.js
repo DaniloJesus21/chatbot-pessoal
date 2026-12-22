@@ -51,5 +51,12 @@ export function useChat() {
     return true;
   }
 
-  return { mensagens, botDigitando, enviarMensagem };
+  // Volta a conversa ao início e cancela uma resposta pendente
+  function limparConversa() {
+    clearTimeout(temporizador.current);
+    setMensagens(mensagensIniciais);
+    setBotDigitando(false);
+  }
+
+  return { mensagens, botDigitando, enviarMensagem, limparConversa };
 }

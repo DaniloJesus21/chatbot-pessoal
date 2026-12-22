@@ -278,6 +278,164 @@ body {
   cursor: not-allowed;
 }
 
+/* ---------- Botões reutilizáveis ---------- */
+.botao-icone {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--toque);
+  height: var(--toque);
+  margin-left: -8px; /* alinha o ícone com o conteúdo sem perder área de toque */
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.botao-icone:hover {
+  background: var(--surface-2);
+}
+
+.botao-primario,
+.botao-secundario,
+.botao-perigo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--toque);
+  padding: 0 16px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.botao-primario {
+  border: none;
+  background: var(--accent);
+  color: #fff;
+}
+
+.botao-primario:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.botao-secundario {
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text);
+}
+
+.botao-secundario:hover {
+  background: var(--surface-2);
+}
+
+.botao-perigo {
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  background: transparent;
+  color: var(--danger);
+}
+
+.botao-perigo:hover {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+.botao-primario:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* ---------- Menu lateral (no celular: gaveta) ---------- */
+.menu-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: rgb(0 0 0 / 0.55);
+  animation: aparecer 0.2s ease-out;
+}
+
+.menu {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  width: min(320px, 86vw);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition:
+    transform 0.25s ease,
+    visibility 0s linear 0.25s;
+}
+
+.menu.aberto {
+  transform: translateX(0);
+  visibility: visible;
+  transition: transform 0.25s ease;
+}
+
+.menu-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 57px;
+  padding: 6px 12px 6px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.menu-titulo {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.menu-topo .botao-icone {
+  margin: 0;
+}
+
+.menu-conteudo {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 20px;
+}
+
+.menu-secao {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.menu-secao h2 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.menu-texto {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
 /* ---------- Utilitários ---------- */
 :focus-visible {
   outline: 2px solid var(--text);
@@ -358,6 +516,25 @@ body {
    Desktop (1024px+): conversa numa coluna centralizada
    ========================================================= */
 @media (min-width: 1024px) {
+  /* O menu deixa de ser gaveta e vira barra lateral fixa */
+  .menu {
+    position: static;
+    width: 300px;
+    flex-shrink: 0;
+    transform: none;
+    visibility: visible;
+    transition: none;
+  }
+
+  .menu-topo {
+    min-height: 75px; /* mesma altura do cabeçalho do chat */
+    padding-left: 24px;
+  }
+
+  .menu-conteudo {
+    padding: 24px;
+  }
+
   .lista,
   .campo {
     padding-inline: max(24px, calc((100% - var(--coluna)) / 2));
