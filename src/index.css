@@ -430,6 +430,106 @@ body {
   color: var(--text-muted);
 }
 
+/* ---------- Painel do conhecimento ---------- */
+.documento {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--online);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.documento-rotulo {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--online);
+}
+
+.documento-nome {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.documento-detalhe {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.menu-aviso {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.menu-aviso:empty {
+  display: none;
+}
+
+.menu-aviso.erro {
+  color: var(--danger);
+}
+
+.dica {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.dica summary {
+  min-height: var(--toque);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--text);
+  list-style: none;
+}
+
+.dica summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Setinha que gira quando a dica abre */
+.dica summary::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.2s ease;
+}
+
+.dica[open] summary::before {
+  transform: rotate(45deg);
+}
+
+.dica p {
+  margin: 0 0 8px;
+}
+
+.dica pre {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--page-bg);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  color: var(--text);
+}
+
+.dica code {
+  font-family: var(--mono);
+  color: var(--text);
+}
+
 @keyframes aparecer {
   from {
     opacity: 0;

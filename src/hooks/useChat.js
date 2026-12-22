@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { gerarResposta } from "../bot/gerarResposta";
+import { responder } from "../bot/gerarResposta";
 import { mensagensIniciais } from "../mensagens";
 
 // Tempo que o bot fica "digitando..." antes de responder
@@ -19,7 +19,8 @@ function criarMensagem(texto, remetente) {
   return { id: `msg-${proximoId++}`, texto, remetente };
 }
 
-export function useChat() {
+// conhecimento: documento importado ({ perguntas, trechos }) ou null
+export function useChat(conhecimento = null) {
   const [mensagens, setMensagens] = useState(mensagensIniciais);
   const [botDigitando, setBotDigitando] = useState(false);
   const temporizador = useRef(null);
@@ -43,7 +44,7 @@ export function useChat() {
     setBotDigitando(true);
 
     temporizador.current = setTimeout(() => {
-      const resposta = criarMensagem(gerarResposta(textoLimpo), "bot");
+      const resposta = criarMensagem(responder(textoLimpo, conhecimento), "bot");
       setMensagens((atuais) => [...atuais, resposta]);
       setBotDigitando(false);
     }, ATRASO_RESPOSTA_MS);
@@ -58,5 +59,10 @@ export function useChat() {
     setBotDigitando(false);
   }
 
-  return { mensagens, botDigitando, enviarMensagem, limparConversa };
+  // Mensagem do bot que não responde a ninguém (ex.: aviso de importação)
+  function avisar(texto) {
+    setMensagens((atuais) => [...atuais, criarMensagem(texto, "bot")]);
+  }
+
+  return { mensagens, botDigitando, enviarMensagem, limparConversa, avisar };
 }

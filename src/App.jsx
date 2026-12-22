@@ -4,11 +4,16 @@ import Cabecalho from "./components/Cabecalho";
 import CampoMensagem from "./components/CampoMensagem";
 import ListaMensagem from "./components/ListaMensagem";
 import MenuLateral from "./components/MenuLateral";
+import PainelConhecimento from "./components/PainelConhecimento";
 import { useChat } from "./hooks/useChat";
+import { useConhecimento } from "./hooks/useConhecimento";
 import { useMediaQuery } from "./hooks/useMediaQuery";
+import { plural } from "./utils/plural";
 
 export default function App() {
-  const { mensagens, botDigitando, enviarMensagem, limparConversa } = useChat();
+  const { conhecimento, status, aviso, importar, remover } = useConhecimento();
+  const { mensagens, botDigitando, enviarMensagem, limparConversa, avisar } =
+    useChat(conhecimento);
 
   const ehDesktop = useMediaQuery("(min-width: 1024px)");
   const [menuAberto, setMenuAberto] = useState(false);
@@ -33,15 +38,31 @@ export default function App() {
     fecharMenu();
   }
 
+  async function importarArquivo(arquivo) {
+    const novo = await importar(arquivo);
+    if (novo) {
+      avisar(
+        `Aprendi o conteúdo de "${novo.nome}": ${plural(novo.perguntas.length, "pergunta", "perguntas")} e ${plural(novo.trechos.length, "trecho", "trechos")}. Pode perguntar!`,
+      );
+      fecharMenu(); // no celular, volta para o chat para ver o aviso
+    }
+  }
+
+  function removerDocumento() {
+    remover();
+    avisar("Esqueci o documento importado. Voltei a usar as respostas padrão.");
+  }
+
   return (
     <>
       <MenuLateral aberto={gavetaAberta} ehDesktop={ehDesktop} aoFechar={fecharMenu}>
-        <section className="menu-secao">
-          <h2>Conhecimento do bot</h2>
-          <p className="menu-texto">
-            O bot está usando as respostas padrão.
-          </p>
-        </section>
+        <PainelConhecimento
+          conhecimento={conhecimento}
+          status={status}
+          aviso={aviso}
+          aoImportar={importarArquivo}
+          aoRemover={removerDocumento}
+        />
 
         <section className="menu-secao">
           <h2>Conversa</h2>

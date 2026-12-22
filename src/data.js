@@ -12,9 +12,17 @@
 
 export const respostas = [
   {
-    gatilhos: ["oi", "olá", "e aí", "bom dia", "boa tarde", "boa noite", "hello"],
+    gatilhos: [
+      "oi",
+      "olá",
+      "e aí",
+      "bom dia",
+      "boa tarde",
+      "boa noite",
+      "hello",
+    ],
     resposta:
-      'Oi! Eu sou o seu chatbot pessoal. Digite "ajuda" para ver o que eu sei fazer.',
+      'Oi! Eu sou o chatbot pessoal do Danilo. Digite "ajuda" para ver o que eu sei fazer.',
   },
   {
     gatilhos: ["tudo bem", "tudo bom", "como você está", "como vai"],
@@ -23,12 +31,18 @@ export const respostas = [
   {
     gatilhos: ["quem é você", "o que você é", "seu nome", "qual é o seu nome"],
     resposta:
-      "Sou um chatbot em desenvolvimento. Hoje respondo com mensagens fixas, mas em breve vou aprender com arquivos que você importar.",
+      "Sou um chatbot pessoal. Respondo com mensagens fixas e também aprendo com os arquivos PDF ou Word que você importar pelo menu.",
   },
   {
-    gatilhos: ["ajuda", "help", "comandos", "o que você faz", "o que você sabe fazer"],
+    gatilhos: [
+      "ajuda",
+      "help",
+      "comandos",
+      "o que você faz",
+      "o que você sabe fazer",
+    ],
     resposta:
-      'Eu sei: jogar uma moeda ("cara ou coroa"), rolar um dado ("rolar dado"), dizer a data ("que dia é hoje"), dizer a hora ("que horas são"), sortear um número ("sortear número") e contar uma curiosidade ("curiosidade").',
+      'Eu sei: jogar uma moeda ("cara ou coroa"), rolar um dado ("rolar dado"), dizer a data ("que dia é hoje"), dizer a hora ("que horas são"), sortear um número ("sortear número") e contar uma curiosidade ("curiosidade").\nE posso aprender mais: abra o menu e importe um PDF ou Word, que eu passo a responder sobre o conteúdo dele.',
   },
   {
     gatilhos: ["cara ou coroa", "moeda", "jogar uma moeda"],
@@ -63,7 +77,12 @@ export const respostas = [
     },
   },
   {
-    gatilhos: ["sortear número", "número aleatório", "sortear", "sorteia um número"],
+    gatilhos: [
+      "sortear número",
+      "número aleatório",
+      "sortear",
+      "sorteia um número",
+    ],
     resposta: () => {
       const numero = Math.floor(Math.random() * 100) + 1;
       return `Sorteei o número ${numero} (de 1 a 100).`;
