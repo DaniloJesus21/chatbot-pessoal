@@ -7,10 +7,10 @@ export default function App() {
   const { mensagens, botDigitando, enviarMensagem } = useChat();
 
   return (
-    <>
+    <main className="chat">
       <Cabecalho botDigitando={botDigitando} />
       <ListaMensagem lista={mensagens} botDigitando={botDigitando} />
       <CampoMensagem aoEnviar={enviarMensagem} desabilitado={botDigitando} />
-    </>
+    </main>
   );
 }
