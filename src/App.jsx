@@ -8,12 +8,19 @@ import PainelConhecimento from "./components/PainelConhecimento";
 import { useChat } from "./hooks/useChat";
 import { useConhecimento } from "./hooks/useConhecimento";
 import { useMediaQuery } from "./hooks/useMediaQuery";
-import { plural } from "./utils/plural";
 
 export default function App() {
   const { conhecimento, status, aviso, importar, remover } = useConhecimento();
-  const { mensagens, botDigitando, enviarMensagem, limparConversa, avisar } =
-    useChat(conhecimento);
+  const {
+    mensagens,
+    aguardando,
+    erro,
+    enviarMensagem,
+    tentarDeNovo,
+    cancelar,
+    limparConversa,
+    avisar,
+  } = useChat(conhecimento?.texto ?? null);
 
   const ehDesktop = useMediaQuery("(min-width: 1024px)");
   const [menuAberto, setMenuAberto] = useState(false);
@@ -41,16 +48,14 @@ export default function App() {
   async function importarArquivo(arquivo) {
     const novo = await importar(arquivo);
     if (novo) {
-      avisar(
-        `Aprendi o conteúdo de "${novo.nome}": ${plural(novo.perguntas.length, "pergunta", "perguntas")} e ${plural(novo.trechos.length, "trecho", "trechos")}. Pode perguntar!`,
-      );
+      avisar(`Li o documento "${novo.nome}". Agora respondo com base nele. Pode perguntar!`);
       fecharMenu(); // no celular, volta para o chat para ver o aviso
     }
   }
 
   function removerDocumento() {
     remover();
-    avisar("Esqueci o documento importado. Voltei a usar as respostas padrão.");
+    avisar("Esqueci o documento importado. Voltei a usar o exemplo da barbearia.");
   }
 
   return (
@@ -75,14 +80,19 @@ export default function App() {
       {/* inert: com a gaveta aberta, o chat não recebe foco nem cliques */}
       <main className="chat" inert={gavetaAberta}>
         <Cabecalho
-          botDigitando={botDigitando}
+          aguardando={aguardando}
           mostrarBotaoMenu={!ehDesktop}
           menuAberto={gavetaAberta}
           aoAbrirMenu={() => setMenuAberto(true)}
           botaoMenuRef={botaoMenuRef}
         />
-        <ListaMensagem lista={mensagens} botDigitando={botDigitando} />
-        <CampoMensagem aoEnviar={enviarMensagem} desabilitado={botDigitando} />
+        <ListaMensagem
+          lista={mensagens}
+          aguardando={aguardando}
+          erro={erro}
+          aoTentarDeNovo={tentarDeNovo}
+        />
+        <CampoMensagem aoEnviar={enviarMensagem} aguardando={aguardando} aoCancelar={cancelar} />
       </main>
     </>
   );

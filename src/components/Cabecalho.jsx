@@ -1,4 +1,4 @@
-export default function Cabecalho({ botDigitando, mostrarBotaoMenu, menuAberto, aoAbrirMenu, botaoMenuRef }) {
+export default function Cabecalho({ aguardando, mostrarBotaoMenu, menuAberto, aoAbrirMenu, botaoMenuRef }) {
   return (
     <header className="cabecalho">
       {mostrarBotaoMenu && (
@@ -28,7 +28,7 @@ export default function Cabecalho({ botDigitando, mostrarBotaoMenu, menuAberto, 
         <h1>Chatbot Pessoal</h1>
       </div>
       <span className="cabecalho-status">
-        {botDigitando ? "digitando..." : "online"}
+        {aguardando ? "digitando..." : "online"}
       </span>
     </header>
   );

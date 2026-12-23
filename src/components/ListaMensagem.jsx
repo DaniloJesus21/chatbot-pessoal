@@ -2,16 +2,17 @@ import { useEffect, useRef } from "react";
 
 import IndicadorDigitando from "./IndicadorDigitando";
 import Mensagem from "./Mensagem";
+import MensagemErro from "./MensagemErro";
 
-export default function ListaMensagem({ lista, botDigitando }) {
+export default function ListaMensagem({ lista, aguardando, erro, aoTentarDeNovo }) {
   const listaRef = useRef(null);
 
-  // Depois de cada mudança na lista (ou no "digitando..."), rola até o fim.
+  // Depois de cada mudança na lista (ou no "digitando...", ou num erro), rola até o fim.
   // Fica num efeito porque só depois do render o elemento novo existe na tela.
   useEffect(() => {
     const elemento = listaRef.current;
     elemento.scrollTo({ top: elemento.scrollHeight, behavior: "smooth" });
-  }, [lista, botDigitando]);
+  }, [lista, aguardando, erro]);
 
   const dataAtual = new Date().toLocaleDateString("pt-BR", {
     day: "numeric",
@@ -29,7 +30,8 @@ export default function ListaMensagem({ lista, botDigitando }) {
           remetente={mensagem.remetente}
         />
       ))}
-      {botDigitando && <IndicadorDigitando />}
+      {aguardando && <IndicadorDigitando />}
+      {erro && <MensagemErro mensagem={erro.mensagem} aoTentarDeNovo={aoTentarDeNovo} />}
     </div>
   );
 }

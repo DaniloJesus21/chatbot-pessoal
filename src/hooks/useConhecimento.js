@@ -1,16 +1,18 @@
 // useConhecimento.js — o documento importado que o bot usa para responder.
 //
-// Guarda o conhecimento já processado no localStorage, para continuar
-// valendo quando a pessoa fechar e abrir o app de novo.
+// Guarda o texto do documento no localStorage, para continuar valendo quando
+// a pessoa fechar e abrir o app de novo. O texto vai junto com cada pergunta.
 
 import { useState } from "react";
 
-import { montarConhecimento } from "../bot/montarConhecimento";
 import { ErroImportacao, extrairTexto } from "../importacao/extrairTexto";
 
 const CHAVE = "chatbot-pessoal:conhecimento";
-// Se o formato salvo mudar no futuro, aumente a versão: dados antigos são ignorados
-const VERSAO = 1;
+// Se o formato salvo mudar, aumente a versão: dados antigos são ignorados.
+// Versão 2: guarda o texto puro (a versão 1 guardava perguntas e trechos).
+const VERSAO = 2;
+// Mesmo limite do back-end (MAX_DOCUMENTO em backend/app/config.py)
+export const MAX_CARACTERES = 50_000;
 
 function carregarSalvo() {
   try {
@@ -27,25 +29,25 @@ export function useConhecimento() {
   const [status, setStatus] = useState("ocioso");
   const [aviso, setAviso] = useState("");
 
-  // Devolve o conhecimento novo, ou null se deu erro
+  // Devolve o documento novo, ou null se deu erro
   async function importar(arquivo) {
     setStatus("carregando");
     setAviso("");
 
     try {
-      const texto = await extrairTexto(arquivo);
-      const { perguntas, trechos } = montarConhecimento(texto);
+      const texto = (await extrairTexto(arquivo)).trim();
 
-      if (perguntas.length === 0 && trechos.length === 0) {
-        throw new ErroImportacao("Não encontrei conteúdo aproveitável nesse arquivo.");
+      if (texto.length > MAX_CARACTERES) {
+        throw new ErroImportacao(
+          `O documento tem ${texto.length.toLocaleString("pt-BR")} caracteres. O limite é ${MAX_CARACTERES.toLocaleString("pt-BR")}: use um arquivo menor.`,
+        );
       }
 
       const novo = {
         versao: VERSAO,
         nome: arquivo.name,
         importadoEm: new Date().toISOString(),
-        perguntas,
-        trechos,
+        texto,
       };
 
       let avisoSalvar = "";

@@ -1,7 +1,5 @@
 import { useRef } from "react";
 
-import { plural } from "../utils/plural";
-
 // Seção do menu: importar, ver e remover o documento que o bot usa.
 export default function PainelConhecimento({ conhecimento, status, aviso, aoImportar, aoRemover }) {
   const inputRef = useRef(null);
@@ -27,8 +25,7 @@ export default function PainelConhecimento({ conhecimento, status, aviso, aoImpo
             {conhecimento.nome}
           </strong>
           <span className="documento-detalhe">
-            {plural(conhecimento.perguntas.length, "pergunta", "perguntas")} ·{" "}
-            {plural(conhecimento.trechos.length, "trecho", "trechos")}
+            {conhecimento.texto.length.toLocaleString("pt-BR")} caracteres
           </span>
           <span className="documento-detalhe">
             Importado em{" "}
@@ -37,8 +34,8 @@ export default function PainelConhecimento({ conhecimento, status, aviso, aoImpo
         </div>
       ) : (
         <p className="menu-texto">
-          O bot está usando as respostas padrão. Importe um PDF ou Word para ele
-          responder sobre o conteúdo do arquivo.
+          O bot está usando o exemplo de uma barbearia fictícia. Importe um PDF
+          ou Word para ele responder sobre o seu negócio.
         </p>
       )}
 
@@ -88,15 +85,13 @@ export default function PainelConhecimento({ conhecimento, status, aviso, aoImpo
       <details className="dica">
         <summary>Como preparar o arquivo</summary>
         <p>
-          Qualquer texto funciona: o bot responde com o parágrafo mais parecido
-          com a pergunta. Para respostas exatas, use blocos assim:
+          Qualquer texto funciona: horários, preços, endereço, formas de
+          pagamento... O bot responde só com o que estiver no documento.
         </p>
-        <pre>
-          {"Pergunta: horário; que horas abre\nResposta: Abrimos das 9h às 18h."}
-        </pre>
         <p>
-          Separe os jeitos de perguntar com <code>;</code>. A resposta vai até a
-          próxima linha em branco. Formatos: PDF com texto, Word (.docx) e .txt.
+          Formatos: PDF com texto (não escaneado), Word (.docx) e .txt, com até
+          50 mil caracteres. Não inclua dados sensíveis: o texto é enviado a um
+          serviço de IA.
         </p>
       </details>
     </section>
