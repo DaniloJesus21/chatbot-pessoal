@@ -1,0 +1,9 @@
+# Configuração do ruff (lint e formatação do back-end).
+# Fica aqui, e não num pyproject.toml, para a Vercel instalar as dependências
+# só pelo requirements.txt, sem dúvida sobre qual arquivo vale.
+
+line-length = 100
+
+[lint]
+# E/F: erros comuns; I: ordem dos imports; B: armadilhas frequentes; UP: sintaxe moderna
+select = ["E", "F", "I", "B", "UP"]
