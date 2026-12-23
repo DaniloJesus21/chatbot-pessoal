@@ -30,7 +30,8 @@ MAX_MENSAGEM_HISTORICO = 1_000
 MAX_HISTORICO = 10  # só as últimas mensagens dão contexto suficiente
 
 # Limites do arquivo enviado em POST /documentos
-MAX_ARQUIVO_BYTES = 5 * 1024 * 1024  # 5 MB
+# 4 MB: a Vercel recusa pedidos acima de 4,5 MB antes de chegarem ao código
+MAX_ARQUIVO_BYTES = 4 * 1024 * 1024
 MAX_PAGINAS_PDF = 100
 
 TEMPO_LIMITE_IA_MS = 30_000

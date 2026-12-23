@@ -3,7 +3,7 @@
 import { ErroApi, chamarApi } from "./cliente";
 
 // Mesmo limite do back-end (MAX_ARQUIVO_BYTES em backend/app/config.py)
-export const MAX_ARQUIVO_MB = 5;
+export const MAX_ARQUIVO_MB = 4;
 const TEMPO_LIMITE_MS = 60_000;
 
 // Devolve { nome, texto, caracteres } (ou lança ErroApi).

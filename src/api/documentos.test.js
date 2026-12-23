@@ -33,12 +33,12 @@ describe("enviarDocumento", () => {
   it("recusa arquivo grande sem enviar nada", async () => {
     const fetchFalso = vi.fn();
     vi.stubGlobal("fetch", fetchFalso);
-    const grande = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "grande.pdf");
+    const grande = new File([new Uint8Array(4 * 1024 * 1024 + 1)], "grande.pdf");
 
     const erro = await enviarDocumento(grande).catch((e) => e);
 
     expect(erro.tipo).toBe("arquivo");
-    expect(erro.message).toMatch(/5 MB/);
+    expect(erro.message).toMatch(/4 MB/);
     expect(fetchFalso).not.toHaveBeenCalled();
   });
 

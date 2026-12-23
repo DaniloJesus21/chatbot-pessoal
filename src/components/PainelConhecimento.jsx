@@ -103,7 +103,7 @@ export default function PainelConhecimento({ conhecimento, status, aviso, aoImpo
         </p>
         <p>
           Formatos: PDF com texto (não escaneado), Word (.docx) e .txt, com até
-          5 MB e 50 mil caracteres. O servidor só extrai o texto e não guarda o
+          4 MB e 50 mil caracteres. O servidor só extrai o texto e não guarda o
           arquivo.
         </p>
       </details>
