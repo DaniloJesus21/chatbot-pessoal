@@ -1,63 +1,92 @@
 # Chatbot Pessoal
 
-Chatbot pessoal feito em React. A ideia é que cada pessoa tenha o seu próprio chatbot: hoje ele responde com respostas fixas, e no futuro vai responder com IA, com base em documentos enviados pelo usuário (por exemplo, o documento de uma barbearia ou de um restaurante) e no histórico de conversas.
+Chatbot em React, pensado primeiro para o celular, que responde as perguntas dos clientes de um pequeno negócio com base num documento da empresa (PDF ou Word).
 
 ## Motivação
 
 Pequenos negócios, como barbearias, restaurantes e clínicas, respondem as mesmas perguntas o dia inteiro: horário de funcionamento, preços, endereço, como agendar. Muitos sites dessas empresas não têm nenhum atendimento automático, e quando têm, é um robô de menu que não entende o que o cliente escreve.
 
-O Chatbot Pessoal nasce para resolver isso: um chatbot que o próprio dono do negócio alimenta com as informações da empresa e que responde os clientes em linguagem natural, a qualquer hora.
+O Chatbot Pessoal resolve isso: o dono envia um documento com as informações da empresa, e o bot responde os clientes em linguagem natural, a qualquer hora.
 
 ## Status
 
-🚧 Em desenvolvimento — versão atual: **v0.1 (em andamento)**
+🚧 Em desenvolvimento. Versão atual: **v0.5**.
+
+O que já funciona:
+
+- chat com envio por Enter, rolagem automática e indicador "digitando...";
+- layout mobile first com menu lateral (gaveta no celular, barra fixa no desktop);
+- importação de PDF, Word (.docx) e .txt no navegador, salvo no `localStorage`;
+- testes automatizados da lógica de respostas (Vitest).
+
+**Limitação atual:** o bot procura a resposta por **palavras-chave**. Isso falha com perguntas reais: sem documento, "Que horas vocês abrem?" recebe a hora atual, porque casa com o gatilho "que horas". Por isso, a próxima versão troca a busca por palavras por um **modelo de IA** (veja o roadmap).
 
 ## Tecnologias
 
-- React
-- CSS
-- _(planejado)_ Back-end com FastAPI
-- _(planejado)_ API de modelo de linguagem (Gemini, Groq, OpenAI ou Anthropic)
+- React 19 + Vite
+- CSS puro (mobile first)
+- Vitest (testes)
+- `mammoth` e `pdfjs-dist` (leitura de Word e PDF no navegador; saem quando o upload passar para o back-end)
+- _(planejado)_ Back-end com FastAPI (Python) e uma API de modelo de linguagem
+
+## Decisões técnicas
+
+- **Lógica fora da tela.** Os componentes só desenham; o estado da conversa fica no hook `useChat` e a escolha da resposta fica em funções puras (`src/bot/`), fáceis de testar e de trocar.
+- **Mobile first.** O CSS base é o do celular; tablet (768px) e desktop (1024px) só acrescentam o que muda.
+- **Do "gatilho → resposta" para a IA.** Transformar o documento em gatilhos e respostas não entende perguntas escritas de outro jeito. O texto do documento será enviado, junto com a pergunta, a um modelo de IA, instruído a responder só com base nele.
+- **IA chamada por um back-end próprio.** Se o navegador chamasse a IA direto, a chave da API ficaria exposta a qualquer visitante.
+- **Sem RAG por enquanto.** Documentos de pequenos negócios são curtos e cabem inteiros na pergunta ao modelo; embeddings e banco vetorial seriam complexidade sem ganho agora.
+
+Os detalhes de cada feature (o que mudou, por quê, como foi testado e as limitações) estão em [docs/chatbot-pessoal-features.md](docs/chatbot-pessoal-features.md).
 
 ## Roadmap
 
-### Fase 1 — Front-end em React
+### Fase 1: Front-end em React
 
-- [x] **v0.1 — Interface**
-      Lista de mensagens, campo de texto e botão de enviar. Mensagens do usuário à direita e do bot à esquerda, com cores diferentes. Campo e botão fixos na parte de baixo.
+- [x] **v0.1 · Interface.** Lista de mensagens, campo de texto e botão de enviar.
+- [x] **v0.2 · Estado e respostas fixas.** A mensagem entra na lista e o bot responde com base no `data.js`.
+- [x] **v0.3 · Experiência de uso.** Enter, limpar o campo, rolagem automática e "digitando...".
+- [x] **v0.4 · Organização.** Componentes reutilizáveis, hook `useChat` e lógica do bot isolada.
+- [x] **v0.5 · Mobile first, menu e importação.** Layout para celular, menu lateral e leitura de PDF/Word por palavras-chave.
 
-- [ ] **v0.2 — Estado e respostas fixas**
-      A mensagem enviada entra na lista e o bot responde com uma resposta fixa (ex.: "jogar uma moeda", "que dia é hoje?").
+### Fase 2: IA com base no documento
 
-- [ ] **v0.3 — Experiência de uso**
-      Enviar com Enter, limpar o campo após o envio, rolar automaticamente até a última mensagem e mostrar "digitando..." antes da resposta do bot.
+- [x] **Etapa 1 · Testes e documentação.** Vitest, documentação em Markdown e README atualizado.
+- [ ] **v0.6 · Back-end com IA.** FastAPI com `POST /chat`, respondendo só com base no texto de uma barbearia fictícia.
+- [ ] **v0.7 · React conectado ao back-end.** Carregamento, erro, tempo limite e "tentar de novo"; saem as respostas fixas.
+- [ ] **v0.8 · Upload de PDF e Word.** O back-end extrai o texto, e o React o envia junto com cada pergunta.
+- [ ] **v0.9 · Demonstração.** Barbearia de exemplo e perguntas sugeridas clicáveis.
 
-- [ ] **v0.4 — Organização do código**
-      Separar a interface em componentes reutilizáveis e isolar a lógica de resposta do bot, preparando o terreno para a IA.
+### Fase 3: Publicação
 
-### Fase 2 — Inteligência
+- [ ] **v1.0 · Publicação.** GitHub Actions, hospedagem gratuita e link no ar.
 
-- [ ] **v0.5 — Integração com IA**
-      Back-end próprio que recebe a mensagem e consulta a API de um modelo de linguagem, substituindo as respostas fixas.
+## Próximos passos (fora do escopo atual)
 
-- [ ] **v0.6 — Respostas com base em documentos (RAG)**
-      O usuário envia um documento e o bot responde de acordo com o conteúdo dele.
-
-- [ ] **v0.7 — Memória do usuário**
-      O bot passa a guardar contexto sobre o usuário e melhora as respostas conforme a interação.
-
-### Fase 3 — Produto
-
-- [ ] **v1.0 — Um chatbot por cliente**
-      Cada cliente (barbearia, restaurante, etc.) tem o seu próprio chatbot, com seus documentos e configurações.
+Ficam para depois da v1.0: login, banco de dados, memória do usuário, um chatbot por cliente e RAG (embeddings e banco vetorial).
 
 ## Como rodar
 
+Requer Node.js 22.12 ou mais recente (exigência do Vitest; o Vite aceita a partir do 20.19).
+
 ```bash
 npm install
-npm run dev
+npm run dev       # abre o app em modo de desenvolvimento
+npm test          # roda os testes uma vez
+npm run lint      # confere o estilo do código
+npm run build     # gera a versão de produção em dist/
+```
+
+### Documentação em PDF (opcional)
+
+A fonte oficial é o `.md`; o PDF é gerado a partir dele com Python:
+
+```bash
+python -m venv .venv-docs
+.venv-docs/Scripts/pip install -r docs/requirements.txt   # no Linux/macOS: .venv-docs/bin/pip
+.venv-docs/Scripts/python docs/gerar_pdf.py
 ```
 
 ## Autor
 
-Danilo — estudante de Engenharia de Software.
+Danilo, estudante de Engenharia de Software.
