@@ -110,7 +110,7 @@ Testes e lint do back-end (dentro de `backend/`):
 
 ### Documentação em PDF (opcional)
 
-A fonte oficial é o `.md`; o PDF é gerado a partir dele com Python:
+O PDF é uma cópia do `.md` gerada com Python:
 
 ```bash
 python -m venv .venv-docs

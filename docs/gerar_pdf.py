@@ -1,6 +1,6 @@
 """Gera docs/chatbot-pessoal-features.pdf a partir do .md de mesmo nome.
 
-O .md é a fonte oficial da documentação; o PDF é só uma cópia para leitura.
+O PDF é só uma cópia do .md para leitura.
 
 Como usar (uma vez):
     python -m venv .venv-docs
@@ -24,6 +24,7 @@ from playwright.sync_api import sync_playwright
 PASTA = Path(__file__).resolve().parent
 ORIGEM = PASTA / "chatbot-pessoal-features.md"
 DESTINO = PASTA / "chatbot-pessoal-features.pdf"
+TITULO = "Chatbot Pessoal: features e mudanças"
 
 ESTILO = """
 @page { size: A4; margin: 18mm 18mm 20mm; }
@@ -57,31 +58,36 @@ hr { border: none; border-top: 1px solid #d5dae3; margin: 16pt 0; }
 RODAPE = """
 <div style="font: 8pt Arial, sans-serif; color: #5b6472; width: 100%;
             padding: 0 18mm; display: flex; justify-content: space-between;">
-  <span>Chatbot Pessoal: features e mudanças</span>
+  <span>{titulo}</span>
   <span>página <span class="pageNumber"></span> de <span class="totalPages"></span></span>
 </div>
 """
 
 
-def embutir_imagem(achado):
+def embutir_imagens(html: str) -> str:
     """Troca src="img/x.png" pelo conteúdo da imagem em base64.
 
     A página é aberta sem endereço (about:blank), e o Chromium não deixa
     uma página assim ler arquivos do disco. Embutida, a imagem sempre aparece.
     """
-    caminho = PASTA / achado.group(1)
-    dados = base64.b64encode(caminho.read_bytes()).decode("ascii")
-    return f'src="data:image/png;base64,{dados}"'
+
+    def embutir(achado):
+        dados = base64.b64encode((PASTA / achado.group(1)).read_bytes()).decode("ascii")
+        return f'src="data:image/png;base64,{dados}"'
+
+    return re.sub(r'src="(img/[^"]+\.png)"', embutir, html)
 
 
-def gerar():
-    texto = ORIGEM.read_text(encoding="utf-8")
+def gerar(texto: str = None, destino: Path = DESTINO, titulo: str = TITULO) -> None:
+    """Converte um texto Markdown em PDF (por padrão, o .md das features)."""
+    if texto is None:
+        texto = ORIGEM.read_text(encoding="utf-8")
     corpo = markdown.markdown(texto, extensions=["tables", "fenced_code", "sane_lists"])
-    corpo = re.sub(r'src="(img/[^"]+\.png)"', embutir_imagem, corpo)
+    corpo = embutir_imagens(corpo)
 
     html = f"""<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
-<title>Chatbot Pessoal: features e mudanças</title>
+<title>{titulo}</title>
 <style>{ESTILO}</style></head>
 <body>{corpo}</body></html>"""
 
@@ -90,17 +96,17 @@ def gerar():
         pagina = navegador.new_page()
         pagina.set_content(html, wait_until="load")
         pagina.pdf(
-            path=str(DESTINO),
+            path=str(destino),
             format="A4",
             print_background=True,
             display_header_footer=True,
             header_template="<span></span>",
-            footer_template=RODAPE,
+            footer_template=RODAPE.format(titulo=titulo),
             margin={"top": "18mm", "bottom": "20mm", "left": "18mm", "right": "18mm"},
         )
         navegador.close()
 
-    print(f"PDF gerado: {DESTINO}")
+    print(f"PDF gerado: {destino}")
 
 
 if __name__ == "__main__":
