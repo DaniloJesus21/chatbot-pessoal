@@ -10,26 +10,25 @@ O Chatbot Pessoal resolve isso: o dono envia um documento com as informações d
 
 ## Status
 
-🚧 Em desenvolvimento. Versão atual: **v0.7**.
+🚧 Em desenvolvimento. Versão atual: **v0.8**.
 
 O que já funciona:
 
 - **respostas com IA** (Gemini) com base no documento do negócio; sem documento, o exemplo é uma barbearia fictícia;
 - carregando, erro claro com "Tentar de novo", tempo limite e botão "Cancelar"; a pergunta nunca se perde;
 - layout mobile first com menu lateral (gaveta no celular, barra fixa no desktop);
-- importação de PDF, Word (.docx) e .txt, lidos no navegador e salvos no `localStorage`;
+- envio de PDF, Word (.docx) e .txt: o back-end confere o tipo real e extrai o texto em memória, sem guardar o arquivo; o texto fica salvo no navegador;
 - back-end FastAPI (`backend/`) com validação, limite por IP e CORS;
 - testes automatizados no front (Vitest) e no back-end (pytest).
 
-**Limitação atual:** o documento ainda é lido no navegador, então PDF escaneado e `.doc` antigo não funcionam. Na próxima versão, o back-end passa a extrair o texto (veja o roadmap).
+**Limitações atuais:** PDF escaneado (só imagem) e `.doc` antigo não são lidos; o documento vai inteiro a cada pergunta, até 50 mil caracteres.
 
 ## Tecnologias
 
 - React 19 + Vite
 - CSS puro (mobile first)
 - Vitest (testes)
-- `mammoth` e `pdfjs-dist` (leitura de Word e PDF no navegador; saem na v0.8, quando o back-end passar a extrair o texto)
-- Back-end: Python 3.12, FastAPI, Pydantic e pytest
+- Back-end: Python 3.12, FastAPI, Pydantic, pytest, `pypdf` e `python-docx`
 - IA: Google Gemini (`gemini-3.5-flash-lite`, plano gratuito), pela biblioteca `google-genai`
 
 ## Decisões técnicas
@@ -40,6 +39,7 @@ O que já funciona:
 - **IA chamada por um back-end próprio.** Se o navegador chamasse a IA direto, a chave da API ficaria exposta a qualquer visitante.
 - **Gemini, isolado num arquivo.** Escolhido por ter plano gratuito sem cartão (comparado com Groq, OpenAI e Anthropic). Todo o código do Gemini fica em `backend/app/ia.py`, então trocar de provedor é mudar um arquivo.
 - **Falhas de rede tratadas na tela.** Cada falha (servidor fora do ar, demora, cancelamento, erro da IA) vira uma mensagem clara com "Tentar de novo", que reenvia a mesma pergunta.
+- **Arquivo validado pelo conteúdo, nunca salvo.** O back-end confere os primeiros bytes (um programa renomeado para `.pdf` é recusado), lê o envio em pedaços até 5 MB e extrai o texto em memória.
 - **O documento é dado, não ordem.** As regras vêm antes do documento, que fica entre marcadores, e o modelo é instruído a responder "Não encontrei essa informação no documento." em vez de inventar.
 - **Sem RAG por enquanto.** Documentos de pequenos negócios são curtos e cabem inteiros na pergunta ao modelo; embeddings e banco vetorial seriam complexidade sem ganho agora.
 
@@ -60,7 +60,7 @@ Os detalhes de cada feature (o que mudou, por quê, como foi testado e as limita
 - [x] **Etapa 1 · Testes e documentação.** Vitest, documentação em Markdown e README atualizado.
 - [x] **v0.6 · Back-end com IA.** FastAPI com `POST /chat`, respondendo só com base no texto de uma barbearia fictícia.
 - [x] **v0.7 · React conectado ao back-end.** Carregamento, erro, tempo limite e "tentar de novo"; saem as respostas fixas.
-- [ ] **v0.8 · Upload de PDF e Word.** O back-end extrai o texto, e o React o envia junto com cada pergunta.
+- [x] **v0.8 · Upload de PDF e Word.** O back-end extrai o texto, e o React o envia junto com cada pergunta.
 - [ ] **v0.9 · Demonstração.** Barbearia de exemplo e perguntas sugeridas clicáveis.
 
 ### Fase 3: Publicação
@@ -103,7 +103,15 @@ A API fica em `http://localhost:8000`, e a documentação interativa (para testa
 { "pergunta": "Que horas vocês abrem?" }
 ```
 
-Sem o campo `documento`, a API usa o texto da barbearia fictícia de exemplo. A chave fica **só** em `backend/.env`, que o git ignora.
+Sem o campo `documento`, a API usa o texto da barbearia fictícia de exemplo.
+
+`POST /documentos?nome=arquivo.pdf` recebe o arquivo no corpo do pedido e devolve o texto:
+
+```bash
+curl -X POST "http://localhost:8000/documentos?nome=menu.pdf" --data-binary @menu.pdf
+```
+
+A chave fica **só** em `backend/.env`, que o git ignora.
 
 Testes e lint do back-end (dentro de `backend/`):
 

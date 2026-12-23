@@ -8,7 +8,7 @@ O PDF `docs/chatbot-pessoal-features.pdf` é gerado a partir deste documento com
 
 Um chatbot em React, pensado primeiro para o celular, para **pequenos negócios** (barbearia, clínica, academia...). O dono envia um PDF ou Word com as informações da empresa, e os clientes fazem perguntas que o bot responde com base nesse documento.
 
-**Estado atual (v0.7):** o chat responde com um **modelo de IA** (Gemini), chamado por um back-end próprio, com base no documento do negócio. Sem documento importado, usa o texto de uma barbearia fictícia. As versões até a v0.5 procuravam a resposta por **palavras-chave**; essa busca era frágil e foi removida (veja [Decisões que mudaram o rumo](#decisoes-que-mudaram-o-rumo)).
+**Estado atual (v0.8):** o chat responde com um **modelo de IA** (Gemini), chamado por um back-end próprio, com base no documento do negócio. O documento (PDF, Word ou .txt) é enviado ao back-end, que extrai o texto. Sem documento, o chat usa o texto de uma barbearia fictícia. As versões até a v0.5 procuravam a resposta por **palavras-chave**; essa busca era frágil e foi removida (veja [Decisões que mudaram o rumo](#decisoes-que-mudaram-o-rumo)).
 
 ## Resumo das features
 
@@ -22,8 +22,8 @@ Um chatbot em React, pensado primeiro para o celular, para **pequenos negócios*
 | 6 | Testes automatizados e documentação | Vitest com testes do `gerarResposta`, documentação em Markdown e README atualizado. | Etapa 1 | Concluída |
 | 7 | Back-end com IA | FastAPI com `POST /chat` respondendo com o Gemini, com base no texto de uma barbearia fictícia. | Etapa 2 · `e3d81b2`, `c2cbb93`, `03d0fc6` | Concluída |
 | 8 | React conectado ao back-end | `useChat` assíncrono, com carregamento, erro, tempo limite, cancelar e "tentar de novo". | Etapa 3 · `646b37d`, `ccf8e4d`, `7e81877` | Concluída |
-| 9 | Upload de PDF e Word no back-end | `POST /documentos` extrai o texto; painel de upload no React. | Etapa 4 | Próxima etapa |
-| 10 | Demonstração | Barbearia de exemplo carregada e perguntas sugeridas clicáveis. | Etapa 5 | Planejada |
+| 9 | Upload de PDF e Word no back-end | `POST /documentos` extrai o texto; painel de upload no React. | Etapa 4 · `f8622ce`, `6aa59c2`, `2a4ec7f`, `58bfd4f`, `9fcd9bd` | Concluída |
+| 10 | Demonstração | Barbearia de exemplo carregada e perguntas sugeridas clicáveis. | Etapa 5 | Próxima etapa |
 | 11 | Publicação | GitHub Actions, hospedagem gratuita e README final. | Etapa 6 | Planejada |
 
 <a id="estrutura-do-codigo"></a>
@@ -47,30 +47,33 @@ chatbot-pessoal/
     requirements-dev.txt        + dependências de teste e lint
     pyproject.toml              configuração do pytest e do ruff
     app/
-      main.py                   rotas /chat e /saude, CORS e limite por IP
+      main.py                   rotas /chat, /documentos e /saude, CORS e limite por IP
       esquemas.py               formato e limites do pedido (Pydantic)
       prompt.py                 regras para o modelo + documento + conversa
       ia.py                     única parte que conhece o Gemini
+      extracao.py               texto de PDF, Word e .txt, em memória
       limite.py                 limite de perguntas por IP
       config.py                 lê as variáveis de ambiente
       documentos/barbearia.txt  texto da barbearia fictícia
     tests/                      testes com pytest (IA simulada)
+      arquivos/pizzaria.pdf     PDF de exemplo para os testes
   src/
     main.jsx                    ponto de entrada
     App.jsx                     monta a tela: menu, cabeçalho, lista e campo
     index.css                   estilos mobile first
     mensagens.js                mensagem de boas-vindas
     api/
-      chat.js                   única parte que chama o back-end (fetch)
+      cliente.js                base das chamadas: endereço, tempo limite, erros
+      chat.js                   POST /chat (pergunta -> resposta)
       chat.test.js              testes com o fetch simulado
+      documentos.js             POST /documentos (arquivo -> texto)
+      documentos.test.js        testes do envio de documentos
     bot/
       conversa.js               regras da conversa (reducer) e histórico
       conversa.test.js          testes das regras da conversa
-    importacao/
-      extrairTexto.js           lê PDF, Word e .txt no navegador
     hooks/
       useChat.js                estado da conversa e regras de envio
-      useConhecimento.js        documento importado (salvo no navegador)
+      useConhecimento.js        envia o documento e guarda o texto
       useMediaQuery.js          avisa quando a tela vira desktop
     components/
       Cabecalho.jsx             botão de menu, logo, título e status
@@ -103,7 +106,7 @@ chatbot-pessoal/
 - *Chamar a IA direto do navegador*: exporia a chave da API para qualquer visitante.
 - *RAG com embeddings e banco vetorial*: resolve documentos grandes, mas é complexo demais para o objetivo atual (fora do escopo).
 
-**O que aconteceu com o código da v0.5:** na etapa 3 saíram `data.js`, `gerarResposta.js`, `montarConhecimento.js` e os testes deles. A leitura dos arquivos no navegador (`extrairTexto.js`, com `mammoth` e `pdfjs-dist`) continua até a etapa 4, quando o back-end passa a extrair o texto.
+**O que aconteceu com o código da v0.5:** na etapa 3 saíram `data.js`, `gerarResposta.js`, `montarConhecimento.js` e os testes deles. Na etapa 4 saiu a leitura dos arquivos no navegador (`extrairTexto.js`, `mammoth` e `pdfjs-dist`): o back-end passou a extrair o texto.
 
 ---
 
@@ -551,21 +554,95 @@ Commits `646b37d` (chat ligado ao back-end), `ccf8e4d` (testes) e `7e81877` (rem
 ### Limitações
 - `AbortSignal.any` exige navegadores de 2024 para cá (Chrome 116, Firefox 124, Safari 17.4).
 - O histórico enviado à IA tem só as 10 últimas mensagens.
-- O documento ainda é lido no navegador, com os mesmos limites da v0.5 (PDF escaneado e `.doc` não funcionam). Isso muda na etapa 4.
+- O documento ainda era lido no navegador nesta etapa; isso mudou na feature 9.
 - Não há testes automatizados de componentes; a tela foi conferida pelo teste de ponta a ponta, que roda fora do repositório.
 
 ---
 
-## Próxima etapa: upload de PDF e Word pelo back-end (etapa 4)
+## Feature 9: Upload de PDF e Word pelo back-end (etapa 4)
 
-- `POST /documentos` recebe `.pdf` e `.docx` e devolve o texto extraído (sugestão: `pypdf` e `python-docx`).
-- Validar o tipo real e o tamanho do arquivo, sem salvá-lo no servidor.
-- Tratar arquivo inválido, corrompido, vazio, longo demais e PDF escaneado.
-- O texto fica no estado do React e vai junto com cada pergunta; documentar as limitações.
-- Painel de upload com nome do arquivo, carregando, erro, remover e trocar; testes.
-- Sai a leitura no navegador (`extrairTexto.js`, `mammoth`, `pdfjs-dist`).
+### Objetivo e problema
+Ler os documentos no servidor em vez de no navegador. O navegador baixava duas bibliotecas grandes (`mammoth` e `pdfjs-dist`) e cada tipo de erro era tratado ali, longe da validação do back-end. O objetivo também era garantir que **trocar o documento muda as respostas**.
 
-**Pronto quando:** trocar o documento muda as respostas.
+### O que mudou
+Commits `f8622ce` e `6aa59c2` (back-end), `2a4ec7f`, `58bfd4f` e `9fcd9bd` (front-end).
+
+| Arquivo | Mudança |
+|---|---|
+| `backend/app/extracao.py` (novo) | `extrair_texto(conteudo, nome)`: descobre o tipo real, extrai o texto em memória e limpa linhas em branco repetidas. Erros viram `ErroDocumento` com mensagem e status. |
+| `backend/app/main.py` | Rota `POST /documentos?nome=...`, com o arquivo no corpo do pedido. Lê o corpo em pedaços até 5 MB e roda a extração numa thread. Responde `{ nome, texto, caracteres }`. |
+| `backend/app/config.py`, `esquemas.py` | Limites `MAX_ARQUIVO_BYTES` (5 MB) e `MAX_PAGINAS_PDF` (100), e o esquema `DocumentoExtraido`. |
+| `backend/requirements.txt` | `pypdf` (PDF) e `python-docx` (Word). |
+| `backend/tests/test_documentos.py`, `tests/arquivos/pizzaria.pdf` | 20 testes novos e um PDF de exemplo com texto em duas páginas. |
+| `src/api/cliente.js` (novo) | Base comum das chamadas: endereço, tempo limite, cancelamento e mensagens de erro. `chat.js` passou a usá-la. |
+| `src/api/documentos.js` (novo) | `enviarDocumento(arquivo)`: confere os 5 MB antes de enviar e faz o `POST /documentos`, com tempo limite de 60 s. |
+| `src/hooks/useConhecimento.js`, `PainelConhecimento.jsx` | O arquivo vai para o back-end; o texto devolvido fica no estado do React e no `localStorage`. O botão mostra "Enviando e lendo..." e a dica explica os limites. |
+| Removidos | `src/importacao/extrairTexto.js` e as dependências `mammoth` e `pdfjs-dist`. |
+
+### Decisões
+- **Arquivo direto no corpo do pedido, sem `multipart`.** O upload comum (`UploadFile` do FastAPI) grava em arquivo temporário no disco tudo que passa de 1 MB e exige a biblioteca `python-multipart`. Lendo o corpo em pedaços, nada vai para o disco e o limite de 5 MB vale durante a leitura: um arquivo enorme é cortado antes de ocupar a memória. O nome do arquivo vai na URL (`?nome=`).
+- **Tipo real pelos primeiros bytes** ("assinatura" do arquivo): PDF começa com `%PDF-`; `.docx` é um ZIP que contém `word/document.xml`; `.txt` precisa ter extensão `.txt`, não ter bytes nulos e estar em UTF-8. Assim um programa renomeado para `.pdf` é recusado.
+- **`pypdf` e `python-docx`**, sugeridas no plano: são Python puro (não exigem programas instalados no servidor) e bem mantidas. O `python-docx` também lê tabelas, comuns em listas de preços.
+- **Extração numa thread** (`run_in_threadpool`): ler um PDF ocupa a CPU, e a rota assíncrona não pode travar os outros pedidos.
+- **O texto fica no front-end e vai a cada pergunta**, como pedia o plano: o servidor não guarda nada entre um pedido e outro. *Descartado:* guardar o documento no servidor, o que exigiria banco de dados e identificação de usuário (fora do escopo).
+- **Validação do tamanho também no front-end** (5 MB): evita esperar um upload só para receber um "não".
+- **`.txt` continua aceito**, além de PDF e Word: é o formato mais simples para testar.
+
+### Como funciona
+1. A pessoa escolhe o arquivo no menu. O front confere o tamanho e envia o arquivo inteiro no corpo de `POST /documentos?nome=arquivo.pdf`.
+2. O back-end lê o corpo em pedaços. Passou de 5 MB → **413**.
+3. Confere a assinatura do arquivo e escolhe o leitor (`pypdf`, `python-docx` ou decodificação UTF-8). Tudo acontece em memória, com `BytesIO`.
+4. Limpa o texto e confere o tamanho (até 50 mil caracteres). Devolve `{ nome, texto, caracteres }`.
+5. O front guarda o texto e avisa no chat: "Li o documento ... Agora respondo com base nele." A partir daí, cada pergunta leva esse texto.
+
+| Arquivo | Resposta do back-end |
+|---|---|
+| Vazio ou só com espaços | 422: "O arquivo está vazio." / "O arquivo não tem texto." |
+| Programa, imagem ou ZIP renomeado | 415: "Formato não suportado. Envie um PDF com texto, um Word (.docx) ou um .txt." |
+| `.doc` antigo | 415: "...No Word, use "Salvar como" .docx." |
+| PDF ou Word corrompido | 422: "Não consegui ler este PDF/Word. Ele pode estar corrompido." |
+| PDF protegido por senha | 422: "Este PDF é protegido por senha..." |
+| PDF escaneado (sem texto) | 422: "Não encontrei texto neste PDF. Ele parece ser escaneado (só imagem)..." |
+| Mais de 100 páginas | 422: "O PDF passa de 100 páginas." |
+| `.txt` que não está em UTF-8 | 415: "Salve o arquivo com a codificação UTF-8." |
+| Texto acima de 50 mil caracteres | 422: "O documento tem N caracteres; o limite é 50.000..." |
+| Arquivo acima de 5 MB | 413: "O arquivo passa de 5 MB." |
+
+Se der erro, o documento anterior continua ativo.
+
+### Como foi testado
+- **pytest: 41 testes passando** (20 novos): PDF de duas páginas, Word com tabela, `.txt` com BOM e linhas em branco, PDF com restrições mas sem senha de abertura, os 9 tipos de arquivo inválido, PDF escaneado, PDF com senha, Word cortado ao meio, arquivo acima do limite, texto longo demais, falta do nome e **nada gravado no disco** (pasta de trabalho e pasta temporária apontadas para uma pasta vazia, que continua vazia).
+- **Prova de que os testes detectam falhas:** tirei a checagem do ZIP do Word e a detecção de PDF escaneado, e fiz a rota gravar um arquivo temporário. Os 3 testes correspondentes falharam. Depois restaurei os arquivos.
+- `ruff check` e `ruff format` sem problemas.
+- **Vitest: 21 testes passando** (3 novos em `documentos.test.js`: nome na URL com acentos, arquivo grande recusado sem chamar o servidor e mensagem do back-end repassada).
+- `npm run lint` e `npm run build` sem erros. O JavaScript do build caiu de cerca de 990 kB para 231 kB (soma dos arquivos), sem `mammoth` e `pdfjs-dist`.
+- **Ponta a ponta no navegador** (Playwright, celular, Gemini real): **12 de 12 verificações**. A mesma pergunta, "Que horas vocês abrem?", com três documentos:
+
+| Documento | Resposta |
+|---|---|
+| Nenhum (barbearia) | "De terça a sexta abrimos às 9h, no sábado às 8h, e no domingo às 9h. [...]" |
+| `pizzaria.pdf` | "Funcionamos todos os dias, das 18h às 23h." |
+| `academia.docx` | "Abrimos de segunda a sábado às 6h. Aos domingos a academia é fechada." |
+
+  Também: "Quanto custa o plano mensal?" → "R$ 99,00" (vindo de uma **tabela** do Word); PDF escaneado → erro claro, com o Word ainda ativo; programa renomeado para `.pdf` → recusado; recarregar a página mantém o documento; remover volta à barbearia ("O corte de cabelo custa R$ 45,00."); botão "Enviando e lendo..." durante o envio.
+
+### Limitações
+- PDF escaneado não é lido: seria preciso OCR (reconhecimento de texto em imagem), que é pesado para um servidor gratuito.
+- O texto vai inteiro a cada pergunta: documentos perto de 50 mil caracteres deixam as respostas mais lentas e gastam mais da cota da IA.
+- O PDF perde a formatação: colunas e tabelas de PDF podem sair com a ordem do texto misturada.
+- O documento fica salvo só no navegador onde foi enviado.
+- O limite por IP é o mesmo para perguntas e envios (10 por minuto, somados).
+
+---
+
+## Próxima etapa: demonstração (etapa 5)
+
+- Abrir com a barbearia fictícia já carregada e marcada como exemplo.
+- Perguntas sugeridas clicáveis: "Quanto custa o corte?", "Que horas vocês abrem?", "Aceita Pix?" e uma sem resposta no documento.
+- Mostrar qual documento está em uso e avisar para não enviar dados sensíveis.
+- Revisar celular, teclado, foco visível e contraste.
+
+**Pronto quando:** quem abre o link entende o que o app faz e testa sem precisar de instruções.
 
 ## Como gerar este PDF
 
