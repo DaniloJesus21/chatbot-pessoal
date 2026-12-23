@@ -29,7 +29,7 @@ O que já funciona:
 - Vitest (testes)
 - `mammoth` e `pdfjs-dist` (leitura de Word e PDF no navegador; saem quando o upload passar para o back-end)
 - Back-end: Python 3.12, FastAPI, Pydantic e pytest
-- IA: Google Gemini (`gemini-3.8-flash`, plano gratuito), pela biblioteca `google-genai`
+- IA: Google Gemini (`gemini-3.5-flash-lite`, plano gratuito), pela biblioteca `google-genai`
 
 ## Decisões técnicas
 
