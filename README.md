@@ -10,34 +10,36 @@ O Chatbot Pessoal resolve isso: o dono envia um documento com as informações d
 
 ## Status
 
-🚧 Em desenvolvimento. Versão atual: **v0.6** (back-end com IA pronto; a tela ainda usa a v0.5).
+🚧 Em desenvolvimento. Versão atual: **v0.7**.
 
 O que já funciona:
 
-- chat com envio por Enter, rolagem automática e indicador "digitando...";
+- **respostas com IA** (Gemini) com base no documento do negócio; sem documento, o exemplo é uma barbearia fictícia;
+- carregando, erro claro com "Tentar de novo", tempo limite e botão "Cancelar"; a pergunta nunca se perde;
 - layout mobile first com menu lateral (gaveta no celular, barra fixa no desktop);
-- importação de PDF, Word (.docx) e .txt no navegador, salvo no `localStorage`;
-- testes automatizados da lógica de respostas (Vitest);
-- **back-end FastAPI com o Gemini** (`backend/`): responde só com base no documento do negócio, com validação, limite por IP e testes (pytest). A tela ainda não está ligada a ele.
+- importação de PDF, Word (.docx) e .txt, lidos no navegador e salvos no `localStorage`;
+- back-end FastAPI (`backend/`) com validação, limite por IP e CORS;
+- testes automatizados no front (Vitest) e no back-end (pytest).
 
-**Limitação atual:** o bot procura a resposta por **palavras-chave**. Isso falha com perguntas reais: sem documento, "Que horas vocês abrem?" recebe a hora atual, porque casa com o gatilho "que horas". Por isso, a busca por palavras está sendo trocada por um **modelo de IA**: o back-end já existe, e a próxima versão liga a tela a ele (veja o roadmap).
+**Limitação atual:** o documento ainda é lido no navegador, então PDF escaneado e `.doc` antigo não funcionam. Na próxima versão, o back-end passa a extrair o texto (veja o roadmap).
 
 ## Tecnologias
 
 - React 19 + Vite
 - CSS puro (mobile first)
 - Vitest (testes)
-- `mammoth` e `pdfjs-dist` (leitura de Word e PDF no navegador; saem quando o upload passar para o back-end)
+- `mammoth` e `pdfjs-dist` (leitura de Word e PDF no navegador; saem na v0.8, quando o back-end passar a extrair o texto)
 - Back-end: Python 3.12, FastAPI, Pydantic e pytest
 - IA: Google Gemini (`gemini-3.5-flash-lite`, plano gratuito), pela biblioteca `google-genai`
 
 ## Decisões técnicas
 
-- **Lógica fora da tela.** Os componentes só desenham; o estado da conversa fica no hook `useChat` e a escolha da resposta fica em funções puras (`src/bot/`), fáceis de testar e de trocar.
+- **Lógica fora da tela.** Os componentes só desenham. O estado da conversa fica no hook `useChat`, as regras de como ele muda ficam num reducer puro (`src/bot/conversa.js`) e a chamada ao back-end fica isolada em `src/api/chat.js`.
 - **Mobile first.** O CSS base é o do celular; tablet (768px) e desktop (1024px) só acrescentam o que muda.
-- **Do "gatilho → resposta" para a IA.** Transformar o documento em gatilhos e respostas não entende perguntas escritas de outro jeito. O texto do documento será enviado, junto com a pergunta, a um modelo de IA, instruído a responder só com base nele.
+- **Do "gatilho → resposta" para a IA.** Transformar o documento em gatilhos e respostas não entende perguntas escritas de outro jeito. O texto do documento é enviado, junto com a pergunta e as últimas mensagens, a um modelo de IA, instruído a responder só com base nele.
 - **IA chamada por um back-end próprio.** Se o navegador chamasse a IA direto, a chave da API ficaria exposta a qualquer visitante.
 - **Gemini, isolado num arquivo.** Escolhido por ter plano gratuito sem cartão (comparado com Groq, OpenAI e Anthropic). Todo o código do Gemini fica em `backend/app/ia.py`, então trocar de provedor é mudar um arquivo.
+- **Falhas de rede tratadas na tela.** Cada falha (servidor fora do ar, demora, cancelamento, erro da IA) vira uma mensagem clara com "Tentar de novo", que reenvia a mesma pergunta.
 - **O documento é dado, não ordem.** As regras vêm antes do documento, que fica entre marcadores, e o modelo é instruído a responder "Não encontrei essa informação no documento." em vez de inventar.
 - **Sem RAG por enquanto.** Documentos de pequenos negócios são curtos e cabem inteiros na pergunta ao modelo; embeddings e banco vetorial seriam complexidade sem ganho agora.
 
@@ -57,7 +59,7 @@ Os detalhes de cada feature (o que mudou, por quê, como foi testado e as limita
 
 - [x] **Etapa 1 · Testes e documentação.** Vitest, documentação em Markdown e README atualizado.
 - [x] **v0.6 · Back-end com IA.** FastAPI com `POST /chat`, respondendo só com base no texto de uma barbearia fictícia.
-- [ ] **v0.7 · React conectado ao back-end.** Carregamento, erro, tempo limite e "tentar de novo"; saem as respostas fixas.
+- [x] **v0.7 · React conectado ao back-end.** Carregamento, erro, tempo limite e "tentar de novo"; saem as respostas fixas.
 - [ ] **v0.8 · Upload de PDF e Word.** O back-end extrai o texto, e o React o envia junto com cada pergunta.
 - [ ] **v0.9 · Demonstração.** Barbearia de exemplo e perguntas sugeridas clicáveis.
 
@@ -80,6 +82,8 @@ npm test          # roda os testes uma vez
 npm run lint      # confere o estilo do código
 npm run build     # gera a versão de produção em dist/
 ```
+
+O chat precisa do back-end rodando (seção abaixo). Se ele não estiver em `http://localhost:8000`, copie `.env.example` para `.env` na raiz e ajuste `VITE_API_URL`.
 
 ### Back-end (API com IA)
 

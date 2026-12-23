@@ -8,7 +8,7 @@ O PDF `docs/chatbot-pessoal-features.pdf` é gerado a partir deste documento com
 
 Um chatbot em React, pensado primeiro para o celular, para **pequenos negócios** (barbearia, clínica, academia...). O dono envia um PDF ou Word com as informações da empresa, e os clientes fazem perguntas que o bot responde com base nesse documento.
 
-**Estado atual (v0.5):** o bot responde com um conjunto fixo de mensagens (`data.js`) e, quando há um documento importado, procura a resposta no texto por **palavras-chave**. Essa busca por palavras é frágil (veja [Decisões que mudaram o rumo](#decisoes-que-mudaram-o-rumo)). Por isso, a busca está sendo trocada por um **modelo de IA** (Gemini), chamado por um back-end próprio. O back-end já existe (feature 7); a tela ainda não está ligada a ele (etapa 3).
+**Estado atual (v0.7):** o chat responde com um **modelo de IA** (Gemini), chamado por um back-end próprio, com base no documento do negócio. Sem documento importado, usa o texto de uma barbearia fictícia. As versões até a v0.5 procuravam a resposta por **palavras-chave**; essa busca era frágil e foi removida (veja [Decisões que mudaram o rumo](#decisoes-que-mudaram-o-rumo)).
 
 ## Resumo das features
 
@@ -21,8 +21,8 @@ Um chatbot em React, pensado primeiro para o celular, para **pequenos negócios*
 | 5 | Mobile first, menu e importação | Layout pensado para celular, menu lateral e importação de PDF, Word e .txt no navegador, com busca por palavras-chave. | v0.5 · `83a1899`, `14aa750`, `01f6997` | Concluída (a busca por palavras será substituída pela IA) |
 | 6 | Testes automatizados e documentação | Vitest com testes do `gerarResposta`, documentação em Markdown e README atualizado. | Etapa 1 | Concluída |
 | 7 | Back-end com IA | FastAPI com `POST /chat` respondendo com o Gemini, com base no texto de uma barbearia fictícia. | Etapa 2 · `e3d81b2`, `c2cbb93`, `03d0fc6` | Concluída |
-| 8 | React conectado ao back-end | `useChat` assíncrono, com carregamento, erro, tempo limite e "tentar de novo". | Etapa 3 | Próxima etapa |
-| 9 | Upload de PDF e Word no back-end | `POST /documentos` extrai o texto; painel de upload no React. | Etapa 4 | Planejada |
+| 8 | React conectado ao back-end | `useChat` assíncrono, com carregamento, erro, tempo limite, cancelar e "tentar de novo". | Etapa 3 · `646b37d`, `ccf8e4d`, `7e81877` | Concluída |
+| 9 | Upload de PDF e Word no back-end | `POST /documentos` extrai o texto; painel de upload no React. | Etapa 4 | Próxima etapa |
 | 10 | Demonstração | Barbearia de exemplo carregada e perguntas sugeridas clicáveis. | Etapa 5 | Planejada |
 | 11 | Publicação | GitHub Actions, hospedagem gratuita e README final. | Etapa 6 | Planejada |
 
@@ -34,6 +34,7 @@ Um chatbot em React, pensado primeiro para o celular, para **pequenos negócios*
 chatbot-pessoal/
   index.html                    página única do Vite (viewport, fontes)
   package.json                  scripts: dev, build, lint, test, preview
+  .env.example                  endereço do back-end (VITE_API_URL)
   docs/
     chatbot-pessoal-features.md  esta documentação
     chatbot-pessoal-features.pdf cópia em PDF, gerada a partir do .md
@@ -58,12 +59,13 @@ chatbot-pessoal/
     main.jsx                    ponto de entrada
     App.jsx                     monta a tela: menu, cabeçalho, lista e campo
     index.css                   estilos mobile first
-    data.js                     respostas fixas (gatilhos + resposta)
     mensagens.js                mensagem de boas-vindas
+    api/
+      chat.js                   única parte que chama o back-end (fetch)
+      chat.test.js              testes com o fetch simulado
     bot/
-      gerarResposta.js          lógica pura: texto do usuário -> texto do bot
-      gerarResposta.test.js     testes do gerarResposta (Vitest)
-      montarConhecimento.js     texto do documento -> perguntas e trechos
+      conversa.js               regras da conversa (reducer) e histórico
+      conversa.test.js          testes das regras da conversa
     importacao/
       extrairTexto.js           lê PDF, Word e .txt no navegador
     hooks/
@@ -76,10 +78,9 @@ chatbot-pessoal/
       PainelConhecimento.jsx    importar, ver e remover o documento
       ListaMensagem.jsx         lista com rolagem automática
       Mensagem.jsx              um balão de mensagem
+      MensagemErro.jsx          balão de erro com "Tentar de novo"
       IndicadorDigitando.jsx    balão com três pontinhos animados
-      CampoMensagem.jsx         campo de texto + botão (formulário)
-    utils/
-      plural.js                 "1 pergunta" / "2 perguntas"
+      CampoMensagem.jsx         campo de texto + botão Enviar/Cancelar
 ```
 
 <a id="decisoes-que-mudaram-o-rumo"></a>
@@ -102,7 +103,7 @@ chatbot-pessoal/
 - *Chamar a IA direto do navegador*: exporia a chave da API para qualquer visitante.
 - *RAG com embeddings e banco vetorial*: resolve documentos grandes, mas é complexo demais para o objetivo atual (fora do escopo).
 
-**O que acontece com o código da v0.5:** `montarConhecimento.js`, a busca por trechos em `gerarResposta.js`, `useConhecimento.js`, `extrairTexto.js` e as bibliotecas `mammoth` e `pdfjs-dist` serão removidos nas etapas 3 e 4, quando a IA e o upload pelo back-end os substituírem.
+**O que aconteceu com o código da v0.5:** na etapa 3 saíram `data.js`, `gerarResposta.js`, `montarConhecimento.js` e os testes deles. A leitura dos arquivos no navegador (`extrairTexto.js`, com `mammoth` e `pdfjs-dist`) continua até a etapa 4, quando o back-end passa a extrair o texto.
 
 ---
 
@@ -177,7 +178,7 @@ Commit `ecb2ed5`. Arquivos: `App.jsx`, `CampoMensagem.jsx`, `ListaMensagem.jsx`,
 5. Sem nenhum gatilho, devolve a **resposta padrão**, sugerindo digitar "ajuda".
 
 ### Como foi testado
-Na época: script Node temporário, fora do repositório, com 15 casos (normalização, saudação, "OI, tudo bem?" escolhendo "tudo bem", "oito" não casando com "oi", "agora" não casando com "hora", data, hora, moeda variando entre cara e coroa, dado de 1 a 6, resposta padrão e base customizada). Todos passaram. Desde a feature 6, esses casos estão em `src/bot/gerarResposta.test.js` e rodam com `npm test`.
+Na época: script Node temporário, fora do repositório, com 15 casos (normalização, saudação, "OI, tudo bem?" escolhendo "tudo bem", "oito" não casando com "oi", "agora" não casando com "hora", data, hora, moeda variando entre cara e coroa, dado de 1 a 6, resposta padrão e base customizada). Todos passaram. Na feature 6, esses casos viraram testes do Vitest; saíram na feature 8, junto com as respostas fixas.
 
 ### Limitações
 Só entende frases que contenham um gatilho cadastrado. "Que horas vocês abrem?" recebe a hora atual (veja [Decisões que mudaram o rumo](#decisoes-que-mudaram-o-rumo)).
@@ -405,7 +406,7 @@ Os testes encontraram três bugs, corrigidos antes do commit: o PDF não importa
 
 ### Limitações
 - Sem testes automatizados de componentes nem de interface no repositório.
-- Os testes de `gerarResposta` devem sair na etapa 3, junto com as respostas fixas.
+- Os testes de `gerarResposta` saíram na etapa 3, junto com as respostas fixas. Os testes atuais do front estão na feature 8.
 
 ---
 
@@ -484,18 +485,87 @@ A chave fica só em `backend/.env` (ignorado pelo git); o `backend/.env.example`
 - No plano grátis do Gemini, o Google pode usar o que é enviado para melhorar seus produtos: não envie dados sensíveis.
 - O plano gratuito não garante disponibilidade: o modelo pode ficar sobrecarregado por um tempo (aconteceu com o 3.8 Flash), e aí a API devolve 503 com mensagem clara.
 - O modelo pode errar, mesmo com as regras. As regras reduzem invenções e injeções de prompt, mas não as eliminam.
-- O front-end ainda não usa este back-end (etapa 3).
 
 ---
 
-## Próxima etapa: conectar o React ao back-end (etapa 3)
+## Feature 8: React conectado ao back-end (etapa 3)
 
-- Um módulo só para as chamadas à API, com o endereço do back-end numa variável de ambiente do Vite.
-- `useChat` assíncrono: carregando, erro, tempo limite, cancelar e "tentar de novo".
-- Remover o atraso artificial de 900 ms e as respostas fixas (`data.js`, busca por palavras) com os testes que deixarem de fazer sentido.
-- Testar sucesso e falhas.
+### Objetivo e problema
+Fazer o chat responder pela IA, no lugar das respostas fixas, e lidar bem com o que pode dar errado numa chamada de rede: demora, servidor fora do ar, erro da IA. A mensagem do usuário nunca pode se perder.
 
-**Pronto quando:** o chat responde pela IA e, com o back-end desligado, mostra um erro claro sem perder a mensagem.
+### O que mudou
+Commits `646b37d` (chat ligado ao back-end), `ccf8e4d` (testes) e `7e81877` (remoção do código antigo).
+
+| Arquivo | Mudança |
+|---|---|
+| `src/api/chat.js` (novo) | `perguntar({ pergunta, documento, historico, sinal })`: única função que chama o back-end. Endereço em `VITE_API_URL` (padrão `http://localhost:8000`). Tempo limite de 40 s. Transforma cada falha num `ErroApi` com mensagem pronta e um `tipo`: `cancelado`, `tempo`, `rede` ou `servidor`. |
+| `src/bot/conversa.js` (novo) | Regras da conversa como funções puras: `reduzirConversa` (o reducer) e `montarHistorico` (últimas 10 mensagens, até 1000 caracteres cada, sem as mensagens locais do app). |
+| `src/hooks/useChat.js` | Agora usa `useReducer`. Guarda `mensagens`, `aguardando` e `erro`, e oferece `enviarMensagem`, `tentarDeNovo`, `cancelar`, `limparConversa` e `avisar`. Saiu o atraso artificial de 900 ms. |
+| `src/components/MensagemErro.jsx` (novo) | Balão de erro do bot com o botão "Tentar de novo" (`role="alert"`). |
+| `src/components/CampoMensagem.jsx` | Enquanto a resposta não chega, o botão "Enviar" vira "Cancelar". O campo aceita até 500 caracteres, o mesmo limite do back-end. |
+| `src/hooks/useConhecimento.js` e `PainelConhecimento.jsx` | O documento importado passa a ser guardado como **texto puro** (formato versão 2 no `localStorage`) e vai junto com cada pergunta. Limite de 50 mil caracteres, igual ao do back-end. O painel mostra o número de caracteres. |
+| `src/mensagens.js`, `App.jsx`, `Cabecalho.jsx`, `ListaMensagem.jsx`, `index.css` | Boas-vindas e avisos novos, e estilos do balão de erro e do botão Cancelar. |
+| `.env.example` (novo) | `VITE_API_URL`, com o aviso de que variáveis `VITE_` vão para o navegador (nunca colocar chaves). |
+| Removidos | `data.js`, `bot/gerarResposta.js` e o teste dele, `bot/montarConhecimento.js` e `utils/plural.js`. |
+
+### Decisões
+- **Um módulo só para a API** (`api/chat.js`): os componentes e o hook não sabem que existe `fetch`. Trocar o endereço, o formato ou a biblioteca de requisições muda um arquivo.
+- **`useReducer` com reducer puro** em vez de vários `useState`: as transições (enviar, responder, falhar, tentar de novo, limpar) ficam num lugar só e podem ser testadas sem React. *Descartado:* testar o hook com Testing Library e jsdom, o que adicionaria duas bibliotecas.
+- **`AbortController`** para cancelar e **`AbortSignal.timeout` + `AbortSignal.any`** para o tempo limite: são do próprio navegador, sem biblioteca. Assim o código sabe se a parada foi do usuário ou do tempo.
+- **A pergunta que falhou continua na conversa**, e o erro guarda a pergunta e o histórico daquele momento. "Tentar de novo" reenvia exatamente o mesmo pedido, sem duplicar a mensagem.
+- **Respostas atrasadas são descartadas**: se o usuário clica em "Nova conversa" com uma pergunta pendente, o hook compara o controle da requisição e ignora a resposta ou o erro que chegarem depois.
+- **Mensagens locais** (boas-vindas e avisos de importação) são marcadas com `local: true` e não vão para a IA como histórico.
+- **O documento continua sendo lido no navegador** nesta etapa, mas agora como texto puro. Na etapa 4 a extração passa para o back-end.
+- **Nenhuma biblioteca nova.**
+
+### Como funciona
+1. O usuário envia a pergunta. O hook monta o histórico (sem a pergunta nova), coloca a pergunta na lista e marca `aguardando`: aparecem o balão "digitando...", o status "digitando..." no cabeçalho e o botão "Cancelar".
+2. `perguntar()` faz o `POST /chat` com a pergunta, o texto do documento (ou `null`, e aí o back-end usa a barbearia) e o histórico.
+3. Deu certo → a resposta entra na lista. Deu errado → aparece o balão de erro com a mensagem e "Tentar de novo":
+
+| Situação | Mensagem |
+|---|---|
+| Back-end fora do ar ou sem internet | "Não consegui falar com o servidor. Verifique sua conexão e tente de novo." |
+| Mais de 40 s sem resposta | "A resposta demorou demais. Tente de novo." |
+| Usuário clicou em "Cancelar" | "Você cancelou a pergunta." |
+| Erro do back-end (IA sobrecarregada, limite por IP...) | A mensagem que o back-end mandou em `detail` |
+| Pedido recusado na validação (422) | "...o texto ou o documento passou do tamanho permitido." |
+
+### Como foi testado
+- **Vitest: 18 testes passando** (eram 9 do `gerarResposta`, que saíram):
+  - `api/chat.test.js` (8, com `fetch` simulado): sucesso e corpo enviado, `detail` do back-end, 422, erro sem JSON, servidor fora do ar, tempo esgotado, cancelamento e resposta sem o campo `resposta`;
+  - `bot/conversa.test.js` (10): cada ação do reducer e o histórico (sem mensagens locais, máximo de 10, corte em 1000 caracteres).
+- **Prova de que os testes detectam falhas:** tirei de propósito o filtro de mensagens locais e a detecção de cancelamento; os 2 testes correspondentes falharam. Depois restaurei os arquivos.
+- `npm run lint` e `npm run build` sem erros.
+- **Ponta a ponta no navegador** (Playwright, tela de celular 390×844, Vite + back-end com o Gemini real): **15 de 15 verificações**:
+  - "Que horas vocês abrem?" → "Abrimos de terça a sexta-feira às 9h, aos sábados às 8h e aos domingos às 9h. Na segunda-feira estamos fechados.";
+  - "E no domingo?" → "Aos domingos, abrimos às 9h e funcionamos até as 13h." (usou o histórico);
+  - campo limpo, botão "Cancelar" e "digitando..." durante a espera;
+  - **back-end desligado** → erro claro e a pergunta "Aceita Pix?" continua na tela; back-end religado + "Tentar de novo" → "Sim, aceitamos Pix como forma de pagamento.", sem duplicar a pergunta;
+  - "Cancelar" com resposta atrasada de propósito → aviso e "Tentar de novo";
+  - "Nova conversa" com pergunta pendente → nenhum erro aparece depois;
+  - .txt de uma academia importado → "Quanto custa a mensalidade?" → "A mensalidade custa R$ 99,00.";
+  - nenhum erro inesperado no console.
+- Um ajuste visual achado na conferência das telas: o botão "Tentar de novo" ocupava a largura toda; foi corrigido antes do commit.
+
+### Limitações
+- `AbortSignal.any` exige navegadores de 2024 para cá (Chrome 116, Firefox 124, Safari 17.4).
+- O histórico enviado à IA tem só as 10 últimas mensagens.
+- O documento ainda é lido no navegador, com os mesmos limites da v0.5 (PDF escaneado e `.doc` não funcionam). Isso muda na etapa 4.
+- Não há testes automatizados de componentes; a tela foi conferida pelo teste de ponta a ponta, que roda fora do repositório.
+
+---
+
+## Próxima etapa: upload de PDF e Word pelo back-end (etapa 4)
+
+- `POST /documentos` recebe `.pdf` e `.docx` e devolve o texto extraído (sugestão: `pypdf` e `python-docx`).
+- Validar o tipo real e o tamanho do arquivo, sem salvá-lo no servidor.
+- Tratar arquivo inválido, corrompido, vazio, longo demais e PDF escaneado.
+- O texto fica no estado do React e vai junto com cada pergunta; documentar as limitações.
+- Painel de upload com nome do arquivo, carregando, erro, remover e trocar; testes.
+- Sai a leitura no navegador (`extrairTexto.js`, `mammoth`, `pdfjs-dist`).
+
+**Pronto quando:** trocar o documento muda as respostas.
 
 ## Como gerar este PDF
 
