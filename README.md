@@ -10,15 +10,17 @@ O Chatbot Pessoal resolve isso: o dono envia um documento com as informações d
 
 ## Status
 
-🚧 Em desenvolvimento. Versão atual: **v0.8**.
+🚧 Em desenvolvimento. Versão atual: **v0.9**.
 
 O que já funciona:
 
 - **respostas com IA** (Gemini) com base no documento do negócio; sem documento, o exemplo é uma barbearia fictícia;
+- demonstração pronta: o exemplo vem marcado, o cabeçalho mostra o documento em uso e há perguntas sugeridas clicáveis, incluindo uma que o documento não responde;
 - carregando, erro claro com "Tentar de novo", tempo limite e botão "Cancelar"; a pergunta nunca se perde;
 - layout mobile first com menu lateral (gaveta no celular, barra fixa no desktop);
 - envio de PDF, Word (.docx) e .txt: o back-end confere o tipo real e extrai o texto em memória, sem guardar o arquivo; o texto fica salvo no navegador;
 - back-end FastAPI (`backend/`) com validação, limite por IP e CORS;
+- acessibilidade revisada: contraste dentro da WCAG, foco visível e uso completo pelo teclado;
 - testes automatizados no front (Vitest) e no back-end (pytest).
 
 **Limitações atuais:** PDF escaneado (só imagem) e `.doc` antigo não são lidos; o documento vai inteiro a cada pergunta, até 50 mil caracteres.
@@ -61,7 +63,7 @@ Os detalhes de cada feature (o que mudou, por quê, como foi testado e as limita
 - [x] **v0.6 · Back-end com IA.** FastAPI com `POST /chat`, respondendo só com base no texto de uma barbearia fictícia.
 - [x] **v0.7 · React conectado ao back-end.** Carregamento, erro, tempo limite e "tentar de novo"; saem as respostas fixas.
 - [x] **v0.8 · Upload de PDF e Word.** O back-end extrai o texto, e o React o envia junto com cada pergunta.
-- [ ] **v0.9 · Demonstração.** Barbearia de exemplo e perguntas sugeridas clicáveis.
+- [x] **v0.9 · Demonstração.** Barbearia de exemplo e perguntas sugeridas clicáveis.
 
 ### Fase 3: Publicação
 

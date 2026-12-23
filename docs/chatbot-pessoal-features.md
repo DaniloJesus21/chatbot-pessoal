@@ -8,7 +8,7 @@ O PDF `docs/chatbot-pessoal-features.pdf` é gerado a partir deste documento com
 
 Um chatbot em React, pensado primeiro para o celular, para **pequenos negócios** (barbearia, clínica, academia...). O dono envia um PDF ou Word com as informações da empresa, e os clientes fazem perguntas que o bot responde com base nesse documento.
 
-**Estado atual (v0.8):** o chat responde com um **modelo de IA** (Gemini), chamado por um back-end próprio, com base no documento do negócio. O documento (PDF, Word ou .txt) é enviado ao back-end, que extrai o texto. Sem documento, o chat usa o texto de uma barbearia fictícia. As versões até a v0.5 procuravam a resposta por **palavras-chave**; essa busca era frágil e foi removida (veja [Decisões que mudaram o rumo](#decisoes-que-mudaram-o-rumo)).
+**Estado atual (v0.9):** o chat responde com um **modelo de IA** (Gemini), chamado por um back-end próprio, com base no documento do negócio. O documento (PDF, Word ou .txt) é enviado ao back-end, que extrai o texto. Sem documento, o chat abre com o exemplo de uma barbearia fictícia, marcado como exemplo, e com perguntas sugeridas para testar sem digitar. As versões até a v0.5 procuravam a resposta por **palavras-chave**; essa busca era frágil e foi removida (veja [Decisões que mudaram o rumo](#decisoes-que-mudaram-o-rumo)).
 
 ## Resumo das features
 
@@ -23,8 +23,8 @@ Um chatbot em React, pensado primeiro para o celular, para **pequenos negócios*
 | 7 | Back-end com IA | FastAPI com `POST /chat` respondendo com o Gemini, com base no texto de uma barbearia fictícia. | Etapa 2 · `e3d81b2`, `c2cbb93`, `03d0fc6` | Concluída |
 | 8 | React conectado ao back-end | `useChat` assíncrono, com carregamento, erro, tempo limite, cancelar e "tentar de novo". | Etapa 3 · `646b37d`, `ccf8e4d`, `7e81877` | Concluída |
 | 9 | Upload de PDF e Word no back-end | `POST /documentos` extrai o texto; painel de upload no React. | Etapa 4 · `f8622ce`, `6aa59c2`, `2a4ec7f`, `58bfd4f`, `9fcd9bd` | Concluída |
-| 10 | Demonstração | Barbearia de exemplo carregada e perguntas sugeridas clicáveis. | Etapa 5 | Próxima etapa |
-| 11 | Publicação | GitHub Actions, hospedagem gratuita e README final. | Etapa 6 | Planejada |
+| 10 | Demonstração | Barbearia de exemplo carregada, perguntas sugeridas clicáveis, documento em uso visível e revisão de acessibilidade. | Etapa 5 · `d05a23b`, `4650b49`, `7e5f41f` | Concluída |
+| 11 | Publicação | GitHub Actions, hospedagem gratuita e README final. | Etapa 6 | Próxima etapa |
 
 <a id="estrutura-do-codigo"></a>
 
@@ -62,6 +62,8 @@ chatbot-pessoal/
     App.jsx                     monta a tela: menu, cabeçalho, lista e campo
     index.css                   estilos mobile first
     mensagens.js                mensagem de boas-vindas
+    demo.js                     nome do exemplo, perguntas sugeridas e documento em uso
+    demo.test.js                confere as sugestões com o texto da barbearia
     api/
       cliente.js                base das chamadas: endereço, tempo limite, erros
       chat.js                   POST /chat (pergunta -> resposta)
@@ -76,14 +78,15 @@ chatbot-pessoal/
       useConhecimento.js        envia o documento e guarda o texto
       useMediaQuery.js          avisa quando a tela vira desktop
     components/
-      Cabecalho.jsx             botão de menu, logo, título e status
+      Cabecalho.jsx             botão de menu, logo, título, documento em uso e status
       MenuLateral.jsx           gaveta no celular, barra fixa no desktop
       PainelConhecimento.jsx    importar, ver e remover o documento
       ListaMensagem.jsx         lista com rolagem automática
       Mensagem.jsx              um balão de mensagem
       MensagemErro.jsx          balão de erro com "Tentar de novo"
       IndicadorDigitando.jsx    balão com três pontinhos animados
-      CampoMensagem.jsx         campo de texto + botão Enviar/Cancelar
+      PerguntasSugeridas.jsx    botões com perguntas prontas do exemplo
+      CampoMensagem.jsx         campo de texto + botão Enviar/Cancelar + aviso de privacidade
 ```
 
 <a id="decisoes-que-mudaram-o-rumo"></a>
@@ -635,14 +638,89 @@ Se der erro, o documento anterior continua ativo.
 
 ---
 
-## Próxima etapa: demonstração (etapa 5)
+## Feature 10: Demonstração (etapa 5)
 
-- Abrir com a barbearia fictícia já carregada e marcada como exemplo.
-- Perguntas sugeridas clicáveis: "Quanto custa o corte?", "Que horas vocês abrem?", "Aceita Pix?" e uma sem resposta no documento.
-- Mostrar qual documento está em uso e avisar para não enviar dados sensíveis.
-- Revisar celular, teclado, foco visível e contraste.
+### Objetivo e problema
+Quem abre o app pela primeira vez não sabe o que perguntar nem de onde vêm as respostas. A tela inicial precisava mostrar sozinha o que o app faz: deixar claro que a barbearia é um **exemplo**, mostrar qual documento está em uso, oferecer perguntas prontas e avisar que nada sensível deve ser enviado. A etapa também revisou celular, teclado, foco visível e contraste.
 
-**Pronto quando:** quem abre o link entende o que o app faz e testa sem precisar de instruções.
+### O que mudou
+Commits `d05a23b` (contraste e foco), `4650b49` (demonstração) e `7e5f41f` (testes).
+
+| Arquivo | Mudança |
+|---|---|
+| `src/demo.js` (novo) | Nome do exemplo, as quatro perguntas sugeridas e `documentoEmUso(conhecimento)`, que diz se o bot usa o arquivo importado ou o exemplo. |
+| `src/components/PerguntasSugeridas.jsx` (novo) | Um botão por pergunta; o clique envia a pergunta, como se ela tivesse sido digitada. Ficam desativados enquanto a resposta não chega. |
+| `src/components/Cabecalho.jsx` | Abaixo do título: o documento em uso e, no exemplo, a etiqueta "exemplo". |
+| `src/components/PainelConhecimento.jsx` | Sem documento importado, mostra o cartão "Exemplo carregado: Barbearia Bigode Fino". O aviso sobre dados sensíveis saiu da dica recolhida e ficou sempre visível. |
+| `src/components/CampoMensagem.jsx` | Aviso de privacidade abaixo do campo, ligado a ele por `aria-describedby`. |
+| `src/App.jsx`, `src/mensagens.js` | Liga as peças; as sugestões só aparecem com o exemplo. A boas-vindas explica o exemplo e as sugestões. |
+| `src/index.css` | Estilos novos e correções de contraste e foco (detalhes abaixo). |
+| `src/demo.test.js` (novo) | 5 testes. |
+
+### Decisões
+- **Uma pergunta sem resposta de propósito** ("Vocês têm estacionamento?"): mostra que o bot diz "Não encontrei essa informação no documento" em vez de inventar, que é o comportamento mais importante do produto.
+- **As sugestões só aparecem com o exemplo.** Elas falam de corte e Pix; com o cardápio de uma pizzaria, seriam perguntas sem sentido. *Descartado:* gerar sugestões a partir do documento importado, o que exigiria mais uma chamada à IA a cada envio.
+- **Clique envia na hora**, em vez de só preencher o campo: é o caminho mais curto para ver o app funcionando.
+- **No celular, as sugestões ficam numa linha que rola para o lado.** Em duas linhas, ocupariam quase 100px da tela. A última sugestão cortada na borda indica que há mais. A partir de 768px, quebram em linhas normalmente.
+- **Teste que lê o arquivo do back-end.** O nome do exemplo e as perguntas estão no front, e o texto da barbearia, no back-end. O teste confere os dois juntos: se alguém editar a barbearia, ele avisa.
+- **Nenhuma biblioteca nova.** Não há testes de componentes (precisariam de `@testing-library/react` e `jsdom`); a tela foi conferida no navegador real.
+
+**Revisão de acessibilidade** (contraste medido com a fórmula da WCAG):
+
+| Ponto | Antes | Depois |
+|---|---|---|
+| Texto branco no azul do hover | 3,9:1 (abaixo de 4,5:1) | 5,4:1: o hover passou a escurecer em vez de clarear |
+| Borda do campo de texto e dos botões de contorno | 1,5:1 (abaixo de 3:1) | 3,2:1, com a nova cor `--border-campo` |
+| Foco no campo de texto | só a borda mudava de cor (1px) | anel de 2px (`box-shadow`) |
+| Etiqueta "exemplo" no celular | cortada junto com o nome longo | vem antes do nome; o rótulo "Documento:" fica só para leitores de tela abaixo de 768px |
+| Texto secundário (cinza) | 5,5:1 a 6,2:1 | sem mudança (já passava) |
+
+Teclado: menu, sugestões, campo e botões seguem a ordem visual com Tab. Todos mostram o contorno de foco, e Enter numa sugestão envia a pergunta. Com a gaveta aberta, o chat fica `inert` (fora do Tab), e Esc fecha a gaveta.
+
+### Como funciona
+1. Sem documento importado, `documentoEmUso(null)` devolve `{ nome: "Barbearia Bigode Fino", exemplo: true }`. O cabeçalho mostra o nome com a etiqueta "exemplo", e o menu, o cartão "Exemplo carregado".
+2. `App.jsx` mostra `PerguntasSugeridas` só quando `documento.exemplo` é verdadeiro. O clique chama o mesmo `enviarMensagem` do campo de texto.
+3. Enquanto a resposta não chega, `aguardando` desativa as sugestões, como já acontecia com o botão Enviar.
+4. Ao importar um arquivo, o cabeçalho troca para o nome dele, a etiqueta e as sugestões somem. Ao remover, voltam.
+
+![Celular: abertura com o exemplo e as sugestões](img/celular-demo-inicio.png)
+
+![Celular: respostas às sugestões, incluindo a que não está no documento](img/celular-demo-respostas.png)
+
+![Desktop: exemplo no menu e no cabeçalho](img/desktop-demo.png)
+
+### Como foi testado
+- **Vitest: 26 testes passando** (5 novos em `demo.test.js`). Prova de que pegam falhas: troquei a pergunta sem resposta por "Aceita cheque?" em `demo.js` e o teste correspondente falhou; depois restaurei o arquivo.
+- `npm run build` sem erros. `eslint` sem erros (veja a observação sobre a pasta `src/importacao/` nas limitações).
+- **Ponta a ponta no navegador** (Playwright, Gemini real): **23 de 23 verificações**. Respostas reais às sugestões:
+
+| Sugestão | Resposta |
+|---|---|
+| Quanto custa o corte? | "O corte de cabelo custa R$ 45,00." |
+| Que horas vocês abrem? | "Abrimos de terça a sexta das 9h, aos sábados das 8h e aos domingos das 9h. Segunda-feira e feriados somos fechados." |
+| Aceita Pix? | "Sim, aceitamos Pix como forma de pagamento." |
+| Vocês têm estacionamento? | "Não encontrei essa informação no documento. Se preferir, você pode entrar em contato pelo WhatsApp (11) 90000-0000 para tirar dúvidas." |
+
+  Também conferido: etiqueta "exemplo" visível no celular; aviso de privacidade ligado ao campo; sugestões desativadas durante a espera; Tab alcança sugestões e campo, com contorno de foco visível; Enter numa sugestão envia; anel de foco no campo; importar `pizzaria.pdf` troca o nome no cabeçalho e esconde as sugestões; remover traz tudo de volta; sem rolagem lateral em 320px, 390px e 1280px; console sem erros.
+- **Falha passageira durante os testes:** em duas execuções seguidas, uma resposta não chegou em 40 s. A causa não ficou registrada: o script ainda não mostrava a mensagem de erro da tela. A mesma pergunta funcionou chamando a API direto, e a execução seguinte passou inteira, sem mudança no código do app. O mais provável é demora ou limite do plano gratuito da IA.
+
+### Limitações
+- As sugestões existem só para o exemplo; com outro documento, a pessoa precisa digitar.
+- O plano gratuito da IA pode demorar ou recusar pedidos quando muitas perguntas são feitas em sequência; o app mostra o erro com "Tentar de novo".
+- A revisão de acessibilidade foi manual, com medidas de contraste e testes no navegador; não houve teste com leitor de tela real nem auditoria automática.
+- A pasta vazia `src/importacao/` (sobra da etapa 4) ficou travada pelo Windows nesta máquina, e o `npm run lint` falha ao tentar abri-la. O eslint foi rodado em todos os outros arquivos, sem erros. A pasta vazia não vai para o git.
+
+---
+
+## Próxima etapa: publicação (etapa 6)
+
+- GitHub Actions rodando lint, testes e build a cada push.
+- Comparar hospedagens gratuitas para o front e o back-end e esperar a escolha.
+- Preparar a configuração e listar só os passos de conta.
+- Conferir que nenhuma chave está no código, no histórico do git ou no navegador.
+- README final: link ao vivo, imagem, problema, arquitetura, decisões, limitações, como rodar e próximos passos.
+
+**Pronto quando:** o app está no ar por um link público e cada push é verificado automaticamente.
 
 ## Como gerar este PDF
 
