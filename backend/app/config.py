@@ -23,6 +23,10 @@ ORIGENS_PERMITIDAS = _lista(
 )
 LIMITE_POR_MINUTO = int(os.getenv("LIMITE_POR_MINUTO", "10"))
 
+# Atrás de um proxy confiável, o IP do visitante vem no cabeçalho x-forwarded-for.
+# A Vercel define VERCEL=1 sozinha, então lá isso liga sem configuração.
+CONFIAR_PROXY = os.getenv("CONFIAR_PROXY", "1" if os.getenv("VERCEL") else "0") == "1"
+
 # Limites de tamanho do pedido (em caracteres)
 MAX_PERGUNTA = 500
 MAX_DOCUMENTO = 50_000  # cerca de 12 mil tokens: sobra espaço e o custo fica baixo

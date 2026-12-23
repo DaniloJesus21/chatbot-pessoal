@@ -92,6 +92,38 @@ def test_limita_perguntas_por_ip(cliente):
     assert int(resposta.headers["Retry-After"]) > 0
 
 
+def esgotar_limite(cliente, ip):
+    for _ in range(config.LIMITE_POR_MINUTO):
+        cliente.post("/chat", json={"pergunta": "oi"}, headers={"X-Forwarded-For": ip})
+
+
+def test_atras_do_proxy_cada_visitante_tem_seu_limite(cliente, monkeypatch):
+    monkeypatch.setattr(config, "CONFIAR_PROXY", True)
+    esgotar_limite(cliente, "203.0.113.1")
+
+    bloqueado = cliente.post(
+        "/chat", json={"pergunta": "oi"}, headers={"X-Forwarded-For": "203.0.113.1"}
+    )
+    outro = cliente.post(
+        "/chat", json={"pergunta": "oi"}, headers={"X-Forwarded-For": "203.0.113.2, 10.0.0.1"}
+    )
+
+    assert bloqueado.status_code == 429
+    assert outro.status_code == 200
+
+
+def test_sem_proxy_o_cabecalho_de_ip_e_ignorado(cliente, monkeypatch):
+    monkeypatch.setattr(config, "CONFIAR_PROXY", False)
+    esgotar_limite(cliente, "203.0.113.1")
+
+    # trocar o cabeçalho não escapa do limite: o IP usado é o da conexão
+    resposta = cliente.post(
+        "/chat", json={"pergunta": "oi"}, headers={"X-Forwarded-For": "203.0.113.9"}
+    )
+
+    assert resposta.status_code == 429
+
+
 def test_cors_libera_so_as_origens_configuradas(cliente):
     def preflight(origem):
         return cliente.options(

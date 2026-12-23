@@ -36,10 +36,23 @@ app.add_middleware(
 limite = LimitePorIP(maximo=config.LIMITE_POR_MINUTO)
 
 
+def ip_do_visitante(request: Request) -> str:
+    """IP de quem fez o pedido, usado no limite por minuto.
+
+    Na Vercel, request.client é o proxy dela, e o IP real vem em x-forwarded-for.
+    A Vercel reescreve esse cabeçalho, então o visitante não consegue falsificá-lo.
+    Fora de um proxy confiável o cabeçalho é ignorado: qualquer um poderia enviá-lo
+    com um IP diferente a cada pedido e escapar do limite.
+    """
+    if config.CONFIAR_PROXY:
+        primeiro = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        if primeiro:
+            return primeiro
+    return request.client.host if request.client else "desconhecido"
+
+
 def limitar_por_ip(request: Request) -> None:
-    # Atrás de um proxy (na hospedagem), este IP pode ser o do proxy; ver a etapa 6
-    ip = request.client.host if request.client else "desconhecido"
-    espera = limite.permitir(ip)
+    espera = limite.permitir(ip_do_visitante(request))
     if espera:
         raise HTTPException(
             status_code=429,
