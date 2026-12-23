@@ -13,7 +13,10 @@
   --text: #e6e9ef;
   --text-muted: #8a93a3;
   --accent: #2f6fe4;
-  --accent-hover: #3d7cf0;
+  /* Mais escuro que o accent: o texto branco mantém contraste de 5,4:1 */
+  --accent-hover: #2563d9;
+  /* Borda de campos e botões de contorno: contraste mínimo de 3:1 com o fundo */
+  --border-campo: #5a6476;
   --online: #34d399;
   --danger: #f87171;
 
@@ -240,7 +243,7 @@ body {
   min-height: var(--toque);
   padding: 10px 14px;
   background: var(--page-bg);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-campo);
   border-radius: 10px;
   color: var(--text);
   font: inherit;
@@ -254,6 +257,8 @@ body {
 .campo input:focus {
   outline: none;
   border-color: var(--accent);
+  /* borda + sombra = anel de 2px, mais fácil de ver que só a cor da borda */
+  box-shadow: 0 0 0 1px var(--accent);
 }
 
 .campo button {
@@ -280,7 +285,7 @@ body {
 
 /* Enquanto a resposta não chega, o botão de enviar vira "Cancelar" */
 .campo .campo-cancelar {
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-campo);
   background: transparent;
   color: var(--text);
 }
@@ -348,7 +353,7 @@ body {
 }
 
 .botao-secundario {
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-campo);
   background: transparent;
   color: var(--text);
 }
