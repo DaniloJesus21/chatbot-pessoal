@@ -1,5 +1,7 @@
 import { useRef } from "react";
 
+import { NOME_EXEMPLO } from "../demo";
+
 // Seção do menu: importar, ver e remover o documento que o bot usa.
 export default function PainelConhecimento({ conhecimento, status, aviso, aoImportar, aoRemover }) {
   const inputRef = useRef(null);
@@ -33,10 +35,16 @@ export default function PainelConhecimento({ conhecimento, status, aviso, aoImpo
           </span>
         </div>
       ) : (
-        <p className="menu-texto">
-          O bot está usando o exemplo de uma barbearia fictícia. Importe um PDF
-          ou Word para ele responder sobre o seu negócio.
-        </p>
+        <>
+          <div className="documento documento-exemplo">
+            <span className="documento-rotulo">Exemplo carregado</span>
+            <strong className="documento-nome">{NOME_EXEMPLO}</strong>
+            <span className="documento-detalhe">Negócio fictício, para testar o chat.</span>
+          </div>
+          <p className="menu-texto">
+            Importe um PDF ou Word para o bot responder sobre o seu negócio.
+          </p>
+        </>
       )}
 
       <input
@@ -82,6 +90,11 @@ export default function PainelConhecimento({ conhecimento, status, aviso, aoImpo
         {aviso}
       </p>
 
+      <p className="menu-texto menu-alerta">
+        Não envie documentos com dados sensíveis (CPF, senhas, dados de
+        clientes): o texto vai para um serviço de IA.
+      </p>
+
       <details className="dica">
         <summary>Como preparar o arquivo</summary>
         <p>
@@ -91,7 +104,7 @@ export default function PainelConhecimento({ conhecimento, status, aviso, aoImpo
         <p>
           Formatos: PDF com texto (não escaneado), Word (.docx) e .txt, com até
           5 MB e 50 mil caracteres. O servidor só extrai o texto e não guarda o
-          arquivo. Não inclua dados sensíveis: o texto é enviado a um serviço de IA.
+          arquivo.
         </p>
       </details>
     </section>

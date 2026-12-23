@@ -1,4 +1,12 @@
-export default function Cabecalho({ aguardando, mostrarBotaoMenu, menuAberto, aoAbrirMenu, botaoMenuRef }) {
+// documento: { nome, exemplo }, qual documento o bot está usando (veja demo.js)
+export default function Cabecalho({
+  aguardando,
+  documento,
+  mostrarBotaoMenu,
+  menuAberto,
+  aoAbrirMenu,
+  botaoMenuRef,
+}) {
   return (
     <header className="cabecalho">
       {mostrarBotaoMenu && (
@@ -26,6 +34,13 @@ export default function Cabecalho({ aguardando, mostrarBotaoMenu, menuAberto, ao
       </div>
       <div className="cabecalho-titulo">
         <h1>Chatbot Pessoal</h1>
+        <p className="cabecalho-documento" title={documento.nome}>
+          {/* No celular o rótulo fica só para leitores de tela (falta espaço);
+              a etiqueta vem antes do nome para não ser cortada com "..." */}
+          <span className="cabecalho-documento-rotulo">Documento: </span>
+          {documento.exemplo && <span className="etiqueta">exemplo</span>}
+          <strong>{documento.nome}</strong>
+        </p>
       </div>
       <span className="cabecalho-status">
         {aguardando ? "digitando..." : "online"}

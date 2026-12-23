@@ -5,6 +5,8 @@ import CampoMensagem from "./components/CampoMensagem";
 import ListaMensagem from "./components/ListaMensagem";
 import MenuLateral from "./components/MenuLateral";
 import PainelConhecimento from "./components/PainelConhecimento";
+import PerguntasSugeridas from "./components/PerguntasSugeridas";
+import { PERGUNTAS_SUGERIDAS, documentoEmUso } from "./demo";
 import { useChat } from "./hooks/useChat";
 import { useConhecimento } from "./hooks/useConhecimento";
 import { useMediaQuery } from "./hooks/useMediaQuery";
@@ -21,6 +23,8 @@ export default function App() {
     limparConversa,
     avisar,
   } = useChat(conhecimento?.texto ?? null);
+
+  const documento = documentoEmUso(conhecimento);
 
   const ehDesktop = useMediaQuery("(min-width: 1024px)");
   const [menuAberto, setMenuAberto] = useState(false);
@@ -81,6 +85,7 @@ export default function App() {
       <main className="chat" inert={gavetaAberta}>
         <Cabecalho
           aguardando={aguardando}
+          documento={documento}
           mostrarBotaoMenu={!ehDesktop}
           menuAberto={gavetaAberta}
           aoAbrirMenu={() => setMenuAberto(true)}
@@ -92,6 +97,14 @@ export default function App() {
           erro={erro}
           aoTentarDeNovo={tentarDeNovo}
         />
+        {/* As sugestões são sobre a barbearia: com outro documento, somem */}
+        {documento.exemplo && (
+          <PerguntasSugeridas
+            perguntas={PERGUNTAS_SUGERIDAS}
+            aoEscolher={enviarMensagem}
+            aguardando={aguardando}
+          />
+        )}
         <CampoMensagem aoEnviar={enviarMensagem} aguardando={aguardando} aoCancelar={cancelar} />
       </main>
     </>

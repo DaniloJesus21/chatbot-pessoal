@@ -21,24 +21,31 @@ export default function CampoMensagem({ aoEnviar, aguardando, aoCancelar }) {
 
   return (
     <form className="campo" onSubmit={enviar}>
-      <input
-        type="text"
-        placeholder="Digite sua pergunta..."
-        value={texto}
-        maxLength={MAX_PERGUNTA}
-        aria-label="Mensagem"
-        onChange={(evento) => setTexto(evento.target.value)}
-        autoFocus
-      />
-      {aguardando ? (
-        <button type="button" className="campo-cancelar" onClick={aoCancelar}>
-          Cancelar
-        </button>
-      ) : (
-        <button type="submit" disabled={texto.trim() === ""}>
-          Enviar
-        </button>
-      )}
+      <div className="campo-linha">
+        <input
+          type="text"
+          placeholder="Digite sua pergunta..."
+          value={texto}
+          maxLength={MAX_PERGUNTA}
+          aria-label="Mensagem"
+          aria-describedby="aviso-privacidade"
+          onChange={(evento) => setTexto(evento.target.value)}
+          autoFocus
+        />
+        {aguardando ? (
+          <button type="button" className="campo-cancelar" onClick={aoCancelar}>
+            Cancelar
+          </button>
+        ) : (
+          <button type="submit" disabled={texto.trim() === ""}>
+            Enviar
+          </button>
+        )}
+      </div>
+      {/* aria-describedby: o leitor de tela lê este aviso ao focar o campo */}
+      <p id="aviso-privacidade" className="campo-aviso">
+        Não envie dados pessoais ou sensíveis: as mensagens vão para um serviço de IA.
+      </p>
     </form>
   );
 }
