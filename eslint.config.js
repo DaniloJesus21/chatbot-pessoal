@@ -5,7 +5,8 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // .venv*: ambientes Python (trazem arquivos .js de bibliotecas, como o Playwright)
+  globalIgnores(['dist', '**/.venv*']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [

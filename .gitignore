@@ -22,3 +22,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Variáveis de ambiente (chaves de API nunca vão para o git)
+.env
+.env.*
+!.env.example
+
+# Python (script do PDF e, depois, o back-end)
+.venv-docs/
+.venv/
+__pycache__/
+*.pyc
