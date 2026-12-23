@@ -1,0 +1,5 @@
+# Dependências só para desenvolvimento (testes e lint)
+-r requirements.txt
+pytest==9.2.0   # roda os testes
+httpx==0.29.0   # exigido pelo TestClient do FastAPI para simular requisições
+ruff==0.17.8    # lint do código Python (o equivalente ao ESLint)

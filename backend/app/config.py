@@ -1,0 +1,32 @@
+"""Configurações lidas das variáveis de ambiente.
+
+Em desenvolvimento, elas vêm do arquivo backend/.env (ignorado pelo git).
+Em produção, a hospedagem define as variáveis direto, sem arquivo.
+"""
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
+
+def _lista(valor: str) -> list[str]:
+    return [item.strip() for item in valor.split(",") if item.strip()]
+
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODELO = os.getenv("GEMINI_MODELO", "gemini-3.8-flash")
+ORIGENS_PERMITIDAS = _lista(
+    os.getenv("ORIGENS_PERMITIDAS", "http://localhost:5173,http://localhost:4173")
+)
+LIMITE_POR_MINUTO = int(os.getenv("LIMITE_POR_MINUTO", "10"))
+
+# Limites de tamanho do pedido (em caracteres)
+MAX_PERGUNTA = 500
+MAX_DOCUMENTO = 50_000  # cerca de 12 mil tokens: sobra espaço e o custo fica baixo
+MAX_MENSAGEM_HISTORICO = 1_000
+MAX_HISTORICO = 10  # só as últimas mensagens dão contexto suficiente
+
+TEMPO_LIMITE_IA_MS = 30_000

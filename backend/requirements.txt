@@ -1,0 +1,5 @@
+# Dependências para rodar o back-end
+fastapi==0.168.4        # framework da API (rotas, validação com Pydantic, CORS)
+uvicorn==0.58.0         # servidor que executa o FastAPI
+google-genai==3.12.0    # biblioteca oficial do Google para chamar o Gemini
+python-dotenv==1.2.4    # lê o backend/.env e coloca a chave nas variáveis de ambiente

@@ -1,0 +1,12 @@
+# Configuração das ferramentas de desenvolvimento do back-end.
+
+[tool.pytest.ini_options]
+pythonpath = ["."]   # permite "from app import ..." nos testes
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# E/F: erros comuns; I: ordem dos imports; B: armadilhas frequentes; UP: sintaxe moderna
+select = ["E", "F", "I", "B", "UP"]
