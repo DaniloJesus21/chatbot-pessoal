@@ -1,9 +1,16 @@
 // cliente.js — base comum de todas as chamadas ao back-end.
 //
-// O endereço vem da variável de ambiente VITE_API_URL (arquivo .env na raiz).
-// Sem ela, usamos o back-end local.
+// O endereço vem da variável de ambiente VITE_API_URL (arquivo .env na raiz,
+// ou as configurações do projeto na hospedagem). Sem ela, usamos o back-end local.
 
-const URL_API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+// Tira a barra do fim ("https://api.exemplo.com/" + "/chat" daria "//chat")
+// e trata o valor vazio como ausente.
+export function montarUrlApi(valor) {
+  const limpo = (valor ?? "").trim().replace(/\/+$/, "");
+  return limpo || "http://localhost:8000";
+}
+
+const URL_API = montarUrlApi(import.meta.env.VITE_API_URL);
 
 // Erro com mensagem pronta para mostrar ao usuário.
 // tipo: "cancelado" | "tempo" | "rede" | "servidor" | "arquivo"
