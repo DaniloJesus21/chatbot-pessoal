@@ -8,7 +8,7 @@ Registro das features e das mudanças feitas em cada uma.
 
 Um chatbot em React, pensado primeiro para o celular, para **pequenos negócios** (barbearia, clínica, academia...). O dono envia um PDF ou Word com as informações da empresa, e os clientes fazem perguntas que o bot responde com base nesse documento.
 
-**Estado atual (v0.5):** o bot responde com um conjunto fixo de mensagens (`data.js`) e, quando há um documento importado, procura a resposta no texto por **palavras-chave**. Essa busca por palavras é frágil (veja [Decisões que mudaram o rumo](#decisoes-que-mudaram-o-rumo)). Por isso, o próximo passo é trocar a busca por um **modelo de IA**, chamado por um back-end próprio.
+**Estado atual (v0.5):** o bot responde com um conjunto fixo de mensagens (`data.js`) e, quando há um documento importado, procura a resposta no texto por **palavras-chave**. Essa busca por palavras é frágil (veja [Decisões que mudaram o rumo](#decisoes-que-mudaram-o-rumo)). Por isso, a busca está sendo trocada por um **modelo de IA** (Gemini), chamado por um back-end próprio. O back-end já existe (feature 7); a tela ainda não está ligada a ele (etapa 3).
 
 ## Resumo das features
 
@@ -20,11 +20,13 @@ Um chatbot em React, pensado primeiro para o celular, para **pequenos negócios*
 | 4 | Organização | Componentes reutilizáveis e lógica de resposta isolada (hook + funções puras). | v0.4 · `8526a46` | Concluída |
 | 5 | Mobile first, menu e importação | Layout pensado para celular, menu lateral e importação de PDF, Word e .txt no navegador, com busca por palavras-chave. | v0.5 · `83a1899`, `14aa750`, `01f6997` | Concluída (a busca por palavras será substituída pela IA) |
 | 6 | Testes automatizados e documentação | Vitest com testes do `gerarResposta`, documentação em Markdown e README atualizado. | Etapa 1 | Concluída |
-| 7 | Back-end com IA | FastAPI com `POST /chat` respondendo com base no texto de uma barbearia fictícia. | Etapa 2 | Próxima etapa |
-| 8 | React conectado ao back-end | `useChat` assíncrono, com carregamento, erro, tempo limite e "tentar de novo". | Etapa 3 | Planejada |
+| 7 | Back-end com IA | FastAPI com `POST /chat` respondendo com o Gemini, com base no texto de uma barbearia fictícia. | Etapa 2 · `e3d81b2`, `c2cbb93` | Concluída (falta conferir com a chave real) |
+| 8 | React conectado ao back-end | `useChat` assíncrono, com carregamento, erro, tempo limite e "tentar de novo". | Etapa 3 | Próxima etapa |
 | 9 | Upload de PDF e Word no back-end | `POST /documentos` extrai o texto; painel de upload no React. | Etapa 4 | Planejada |
 | 10 | Demonstração | Barbearia de exemplo carregada e perguntas sugeridas clicáveis. | Etapa 5 | Planejada |
 | 11 | Publicação | GitHub Actions, hospedagem gratuita e README final. | Etapa 6 | Planejada |
+
+<a id="estrutura-do-codigo"></a>
 
 ## Estrutura do código
 
@@ -39,6 +41,20 @@ chatbot-pessoal/
     requirements.txt             dependências Python do script do PDF
     img/                         capturas de tela usadas na documentação
     relatorios/                  relatório de cada etapa do plano
+  backend/                      API em Python (FastAPI) que fala com o Gemini
+    .env.example                variáveis necessárias (copiar para .env)
+    requirements.txt            dependências para rodar
+    requirements-dev.txt        + dependências de teste e lint
+    pyproject.toml              configuração do pytest e do ruff
+    app/
+      main.py                   rotas /chat e /saude, CORS e limite por IP
+      esquemas.py               formato e limites do pedido (Pydantic)
+      prompt.py                 regras para o modelo + documento + conversa
+      ia.py                     única parte que conhece o Gemini
+      limite.py                 limite de perguntas por IP
+      config.py                 lê as variáveis de ambiente
+      documentos/barbearia.txt  texto da barbearia fictícia
+    tests/                      testes com pytest (IA simulada)
   src/
     main.jsx                    ponto de entrada
     App.jsx                     monta a tela: menu, cabeçalho, lista e campo
@@ -418,16 +434,81 @@ Os testes encontraram três bugs, corrigidos antes do commit: o PDF não importa
 
 ---
 
-## Próxima etapa: back-end com IA (etapa 2)
+## Feature 7: Back-end com IA (etapa 2)
 
-- Comparar provedores de IA (Gemini, Groq, OpenAI e Anthropic) em custo, plano gratuito e facilidade, e escolher um.
-- Criar `backend/` com FastAPI e `POST /chat`, recebendo a pergunta, o texto do negócio e as últimas mensagens.
-- Usar primeiro o texto fixo de uma barbearia fictícia.
-- Instruir o modelo a responder só com base no documento, dizer quando não encontrar a informação, nunca inventar preço ou horário e tratar o documento como dados, não como ordens.
-- Chave só em variável de ambiente (`.env` ignorado pelo git, com `.env.example`); validação com Pydantic, limite de tamanho, limite de requisições por IP e CORS.
-- Testes com pytest, simulando a resposta da IA.
+### Objetivo e problema
+Responder perguntas escritas de qualquer jeito, com base no documento do negócio, sem a chave da IA aparecer no navegador. Resolve o caso "Que horas vocês abrem?", que a busca por palavras respondia com a hora atual.
 
-**Pronto quando:** "Que horas vocês abrem?" é respondida corretamente e uma pergunta fora do documento recebe "não encontrei essa informação".
+### O que mudou
+Commits `e3d81b2` (back-end) e `c2cbb93` (testes). Tudo dentro de `backend/` (veja a [estrutura](#estrutura-do-codigo)), mais `.gitignore` (caches do Python).
+
+- **`POST /chat`** recebe `{ pergunta, documento?, historico? }` e devolve `{ resposta }`. Sem `documento`, usa o texto da barbearia fictícia (`app/documentos/barbearia.txt`): horários, preços, endereço, pagamento e agendamento.
+- **`GET /saude`** responde `{ "status": "ok" }`, para a hospedagem saber se o servidor está no ar.
+- Documentação interativa automática do FastAPI em `/docs`.
+
+### Decisões
+
+**Provedor de IA: Gemini (`gemini-3.8-flash`).** Comparação feita em 23/12/2026 nas páginas oficiais:
+
+| Provedor | Plano gratuito | Preço pago (por 1 milhão de tokens, entrada / saída) | Por que não / por que sim |
+|---|---|---|---|
+| **Gemini** (escolhido) | Sim, sem cartão | US$ 0,75 / 3,75 (dobra em 01/01/2027) | Custo zero para um portfólio. No plano grátis, o Google pode usar o conteúdo para melhorar produtos: aceitável com uma barbearia fictícia. |
+| Groq | Sim, com 100 pedidos por dia | Não informado na página oficial | Limite diário baixo para uma demonstração pública. |
+| Anthropic | Não (compra mínima de US$ 5) | Haiku 5.5: US$ 0,10 / 0,50 | Ótimo para seguir o documento, mas exige cartão desde o início. Fica como plano B. |
+| OpenAI | Não confirmado | Não encontrado na página oficial | Sem plano gratuito claro. |
+
+Outras decisões:
+
+- **Toda a parte do Gemini fica em `ia.py`.** Trocar de provedor é reescrever um arquivo com a mesma função `responder(instrucoes, conversa)`.
+- **O documento vai inteiro para o modelo**, sem RAG: textos de pequenos negócios são curtos. O limite é de 50 mil caracteres (~12 mil tokens).
+- **Proteção contra "injeção de prompt":** as regras vêm antes do documento, e o documento fica entre `<documento>` e `</documento>`, com a regra de tratá-lo só como dado. Isso reduz o risco, mas nenhum modelo garante 100%.
+- **Frase fixa para o que não está no documento** ("Não encontrei essa informação no documento."), para o front-end e os testes reconhecerem o caso.
+- **`generate_content` da biblioteca `google-genai`** em vez da nova API "Interactions", que a documentação passou a recomendar: `generate_content` continua suportado, é o que mais aparece em exemplos e é mais simples de explicar.
+- **Sem `temperature`:** a documentação diz que o Gemini 3.8 Flash ignora esse ajuste. Usamos `thinking_level="low"` (menos "raciocínio", resposta mais rápida) e no máximo 1024 tokens de saída.
+- **Limite por IP feito à mão** (`limite.py`, ~30 linhas) em vez de uma biblioteca como a `slowapi`: é pouco código e dá para explicar linha por linha. Padrão de 10 perguntas por minuto.
+- **Rotas com `def` (síncronas):** o FastAPI as executa em threads separadas, então uma pergunta lenta não trava as outras. Fica mais simples que `async` com a biblioteca do Gemini.
+- **Bibliotecas novas** (todas com versão fixa): `fastapi` e `uvicorn` (API e servidor), `google-genai` (biblioteca oficial do Gemini), `python-dotenv` (lê o `backend/.env`); para desenvolvimento, `pytest`, `httpx` (exigido pelo `TestClient`) e `ruff` (lint).
+
+### Como funciona
+1. O front-end (na etapa 3) envia a pergunta, o texto do negócio e as últimas mensagens.
+2. O **Pydantic** confere o formato: pergunta de 1 a 500 caracteres (espaços nas pontas são removidos), documento até 50 mil, no máximo 10 mensagens de histórico com até 1000 caracteres cada, e papel `usuario` ou `bot`. Fora disso, a resposta é **422** e a IA nem é chamada.
+3. O **limite por IP** guarda o horário das perguntas de cada IP no último minuto. Acima do limite, a resposta é **429**, com o cabeçalho `Retry-After`.
+4. `prompt.py` monta as **instruções** (regras + documento) e a **conversa** (histórico + pergunta, com os papéis que o Gemini usa: `user` e `model`).
+5. `ia.py` chama o Gemini e devolve o texto. Os erros viram mensagens claras: sem chave → **503**; limite do Gemini → **503** ("tente em um minuto"); outras falhas e tempo esgotado (30 s) → **502**.
+6. O **CORS** só libera os endereços do front-end configurados em `ORIGENS_PERMITIDAS`.
+
+A chave fica só em `backend/.env` (ignorado pelo git); o `backend/.env.example` mostra os nomes das variáveis, sem valores.
+
+### Como foi testado
+- **pytest: 20 testes passando**, com a IA simulada:
+  - rota: barbearia como padrão, documento enviado, histórico na ordem, resposta "não encontrei" repassada, 6 tipos de pedido inválido (422, sem chamar a IA), erro da IA vira mensagem, limite por IP (429), CORS só para as origens configuradas;
+  - prompt: regras antes do documento, marcadores, conversão de papéis;
+  - limite: relógio controlado pelo teste;
+  - `ia.py`: cliente do Gemini falso (sem chave, erro 429, outros erros, resposta vazia).
+- **ruff:** sem problemas (`ruff check` e `ruff format`).
+- **Servidor real (uvicorn) chamado por HTTP:** sem chave → 503 "A IA não está configurada no servidor."; pergunta só com espaços → 422; chave inválida → o Google recusou e a API devolveu 502 com mensagem clara.
+- **Ainda não testado com a IA de verdade:** precisa de uma chave válida em `backend/.env`. Até lá, os dois critérios da etapa ("Que horas vocês abrem?" respondida corretamente e "não encontrei essa informação" para pergunta fora do documento) só foram conferidos com a IA simulada.
+
+### Limitações
+- O limite por IP fica na memória: zera quando o servidor reinicia e não é dividido entre várias cópias do servidor. Atrás do proxy da hospedagem, o IP visto pode ser o do proxy (será tratado na etapa 6).
+- No plano grátis do Gemini, o Google pode usar o que é enviado para melhorar seus produtos: não envie dados sensíveis.
+- O modelo pode errar, mesmo com as regras. As regras reduzem invenções e injeções de prompt, mas não as eliminam.
+- O front-end ainda não usa este back-end (etapa 3).
+
+### Perguntas de entrevista
+- **Por que não chamar o Gemini direto do React?** Tudo que vai para o navegador é público: qualquer visitante veria a chave e poderia gastar a cota. O back-end guarda a chave e ainda valida e limita os pedidos.
+- **Como você testa código que chama uma IA sem gastar nada?** A rota recebe a função da IA por injeção de dependência (`Depends(obter_ia)`). Nos testes, troco por uma IA falsa que devolve uma resposta pronta e registra o que recebeu. Assim confiro o que é enviado e como cada erro é tratado.
+
+---
+
+## Próxima etapa: conectar o React ao back-end (etapa 3)
+
+- Um módulo só para as chamadas à API, com o endereço do back-end numa variável de ambiente do Vite.
+- `useChat` assíncrono: carregando, erro, tempo limite, cancelar e "tentar de novo".
+- Remover o atraso artificial de 900 ms e as respostas fixas (`data.js`, busca por palavras) com os testes que deixarem de fazer sentido.
+- Testar sucesso e falhas.
+
+**Pronto quando:** o chat responde pela IA e, com o back-end desligado, mostra um erro claro sem perder a mensagem.
 
 ## Como gerar este PDF
 

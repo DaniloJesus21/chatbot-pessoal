@@ -10,16 +10,17 @@ O Chatbot Pessoal resolve isso: o dono envia um documento com as informações d
 
 ## Status
 
-🚧 Em desenvolvimento. Versão atual: **v0.5**.
+🚧 Em desenvolvimento. Versão atual: **v0.6** (back-end com IA pronto; a tela ainda usa a v0.5).
 
 O que já funciona:
 
 - chat com envio por Enter, rolagem automática e indicador "digitando...";
 - layout mobile first com menu lateral (gaveta no celular, barra fixa no desktop);
 - importação de PDF, Word (.docx) e .txt no navegador, salvo no `localStorage`;
-- testes automatizados da lógica de respostas (Vitest).
+- testes automatizados da lógica de respostas (Vitest);
+- **back-end FastAPI com o Gemini** (`backend/`): responde só com base no documento do negócio, com validação, limite por IP e testes (pytest). A tela ainda não está ligada a ele.
 
-**Limitação atual:** o bot procura a resposta por **palavras-chave**. Isso falha com perguntas reais: sem documento, "Que horas vocês abrem?" recebe a hora atual, porque casa com o gatilho "que horas". Por isso, a próxima versão troca a busca por palavras por um **modelo de IA** (veja o roadmap).
+**Limitação atual:** o bot procura a resposta por **palavras-chave**. Isso falha com perguntas reais: sem documento, "Que horas vocês abrem?" recebe a hora atual, porque casa com o gatilho "que horas". Por isso, a busca por palavras está sendo trocada por um **modelo de IA**: o back-end já existe, e a próxima versão liga a tela a ele (veja o roadmap).
 
 ## Tecnologias
 
@@ -27,7 +28,8 @@ O que já funciona:
 - CSS puro (mobile first)
 - Vitest (testes)
 - `mammoth` e `pdfjs-dist` (leitura de Word e PDF no navegador; saem quando o upload passar para o back-end)
-- _(planejado)_ Back-end com FastAPI (Python) e uma API de modelo de linguagem
+- Back-end: Python 3.12, FastAPI, Pydantic e pytest
+- IA: Google Gemini (`gemini-3.8-flash`, plano gratuito), pela biblioteca `google-genai`
 
 ## Decisões técnicas
 
@@ -35,6 +37,8 @@ O que já funciona:
 - **Mobile first.** O CSS base é o do celular; tablet (768px) e desktop (1024px) só acrescentam o que muda.
 - **Do "gatilho → resposta" para a IA.** Transformar o documento em gatilhos e respostas não entende perguntas escritas de outro jeito. O texto do documento será enviado, junto com a pergunta, a um modelo de IA, instruído a responder só com base nele.
 - **IA chamada por um back-end próprio.** Se o navegador chamasse a IA direto, a chave da API ficaria exposta a qualquer visitante.
+- **Gemini, isolado num arquivo.** Escolhido por ter plano gratuito sem cartão (comparado com Groq, OpenAI e Anthropic). Todo o código do Gemini fica em `backend/app/ia.py`, então trocar de provedor é mudar um arquivo.
+- **O documento é dado, não ordem.** As regras vêm antes do documento, que fica entre marcadores, e o modelo é instruído a responder "Não encontrei essa informação no documento." em vez de inventar.
 - **Sem RAG por enquanto.** Documentos de pequenos negócios são curtos e cabem inteiros na pergunta ao modelo; embeddings e banco vetorial seriam complexidade sem ganho agora.
 
 Os detalhes de cada feature (o que mudou, por quê, como foi testado e as limitações) estão em [docs/chatbot-pessoal-features.md](docs/chatbot-pessoal-features.md).
@@ -52,7 +56,7 @@ Os detalhes de cada feature (o que mudou, por quê, como foi testado e as limita
 ### Fase 2: IA com base no documento
 
 - [x] **Etapa 1 · Testes e documentação.** Vitest, documentação em Markdown e README atualizado.
-- [ ] **v0.6 · Back-end com IA.** FastAPI com `POST /chat`, respondendo só com base no texto de uma barbearia fictícia.
+- [x] **v0.6 · Back-end com IA.** FastAPI com `POST /chat`, respondendo só com base no texto de uma barbearia fictícia.
 - [ ] **v0.7 · React conectado ao back-end.** Carregamento, erro, tempo limite e "tentar de novo"; saem as respostas fixas.
 - [ ] **v0.8 · Upload de PDF e Word.** O back-end extrai o texto, e o React o envia junto com cada pergunta.
 - [ ] **v0.9 · Demonstração.** Barbearia de exemplo e perguntas sugeridas clicáveis.
@@ -75,6 +79,33 @@ npm run dev       # abre o app em modo de desenvolvimento
 npm test          # roda os testes uma vez
 npm run lint      # confere o estilo do código
 npm run build     # gera a versão de produção em dist/
+```
+
+### Back-end (API com IA)
+
+Requer Python 3.12 e uma chave gratuita do Gemini, criada em [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
+
+```bash
+cd backend
+python -m venv .venv
+.venv/Scripts/pip install -r requirements-dev.txt   # no Linux/macOS: .venv/bin/pip
+cp .env.example .env                                # depois, coloque a chave em backend/.env
+.venv/Scripts/python -m uvicorn app.main:app --reload
+```
+
+A API fica em `http://localhost:8000`, e a documentação interativa (para testar perguntas pelo navegador) em `http://localhost:8000/docs`. Exemplo de pedido para `POST /chat`:
+
+```json
+{ "pergunta": "Que horas vocês abrem?" }
+```
+
+Sem o campo `documento`, a API usa o texto da barbearia fictícia de exemplo. A chave fica **só** em `backend/.env`, que o git ignora.
+
+Testes e lint do back-end (dentro de `backend/`):
+
+```bash
+.venv/Scripts/python -m pytest
+.venv/Scripts/python -m ruff check .
 ```
 
 ### Documentação em PDF (opcional)
