@@ -1,18 +1,18 @@
-// useConhecimento.js — o documento importado que o bot usa para responder.
+// useConhecimento.js — o documento que o bot usa para responder.
 //
-// Guarda o texto do documento no localStorage, para continuar valendo quando
-// a pessoa fechar e abrir o app de novo. O texto vai junto com cada pergunta.
+// O arquivo é enviado ao back-end, que devolve o texto extraído. O texto fica
+// no estado do React (e no localStorage, para continuar valendo quando a
+// pessoa fechar e abrir o app) e vai junto com cada pergunta.
 
 import { useState } from "react";
 
-import { ErroImportacao, extrairTexto } from "../importacao/extrairTexto";
+import { ErroApi } from "../api/cliente";
+import { enviarDocumento } from "../api/documentos";
 
 const CHAVE = "chatbot-pessoal:conhecimento";
 // Se o formato salvo mudar, aumente a versão: dados antigos são ignorados.
 // Versão 2: guarda o texto puro (a versão 1 guardava perguntas e trechos).
 const VERSAO = 2;
-// Mesmo limite do back-end (MAX_DOCUMENTO em backend/app/config.py)
-export const MAX_CARACTERES = 50_000;
 
 function carregarSalvo() {
   try {
@@ -29,19 +29,13 @@ export function useConhecimento() {
   const [status, setStatus] = useState("ocioso");
   const [aviso, setAviso] = useState("");
 
-  // Devolve o documento novo, ou null se deu erro
+  // Devolve o documento novo, ou null se deu erro (o anterior continua valendo)
   async function importar(arquivo) {
     setStatus("carregando");
     setAviso("");
 
     try {
-      const texto = (await extrairTexto(arquivo)).trim();
-
-      if (texto.length > MAX_CARACTERES) {
-        throw new ErroImportacao(
-          `O documento tem ${texto.length.toLocaleString("pt-BR")} caracteres. O limite é ${MAX_CARACTERES.toLocaleString("pt-BR")}: use um arquivo menor.`,
-        );
-      }
+      const { texto } = await enviarDocumento(arquivo);
 
       const novo = {
         versao: VERSAO,
@@ -63,15 +57,11 @@ export function useConhecimento() {
       setAviso(avisoSalvar);
       return novo;
     } catch (erro) {
-      if (!(erro instanceof ErroImportacao)) {
+      if (!(erro instanceof ErroApi)) {
         console.error("Falha ao importar o arquivo:", erro);
       }
       setStatus("erro");
-      setAviso(
-        erro instanceof ErroImportacao
-          ? erro.message
-          : "Não consegui ler esse arquivo. Ele pode estar corrompido ou protegido por senha.",
-      );
+      setAviso(erro instanceof ErroApi ? erro.message : "Não consegui ler esse arquivo.");
       return null;
     }
   }

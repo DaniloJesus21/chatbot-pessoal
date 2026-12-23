@@ -65,7 +65,7 @@ export default function PainelConhecimento({ conhecimento, status, aviso, aoImpo
           />
         </svg>
         {carregando
-          ? "Lendo arquivo..."
+          ? "Enviando e lendo..."
           : conhecimento
             ? "Trocar arquivo"
             : "Importar PDF ou Word"}
@@ -90,8 +90,8 @@ export default function PainelConhecimento({ conhecimento, status, aviso, aoImpo
         </p>
         <p>
           Formatos: PDF com texto (não escaneado), Word (.docx) e .txt, com até
-          50 mil caracteres. Não inclua dados sensíveis: o texto é enviado a um
-          serviço de IA.
+          5 MB e 50 mil caracteres. O servidor só extrai o texto e não guarda o
+          arquivo. Não inclua dados sensíveis: o texto é enviado a um serviço de IA.
         </p>
       </details>
     </section>
