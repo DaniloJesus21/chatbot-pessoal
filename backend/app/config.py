@@ -17,7 +17,7 @@ def _lista(valor: str) -> list[str]:
 
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODELO = os.getenv("GEMINI_MODELO", "gemini-3.8-flash")
+GEMINI_MODELO = os.getenv("GEMINI_MODELO", "gemini-3.5-flash-lite")
 ORIGENS_PERMITIDAS = _lista(
     os.getenv("ORIGENS_PERMITIDAS", "http://localhost:5173,http://localhost:4173")
 )

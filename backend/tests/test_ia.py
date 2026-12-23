@@ -65,6 +65,16 @@ def test_limite_do_gemini_vira_erro_503(monkeypatch, com_chave):
     assert "um minuto" in erro.value.mensagem
 
 
+def test_modelo_sobrecarregado_vira_erro_503(monkeypatch, com_chave):
+    sobrecarga = errors.ServerError(503, {"error": {"message": "high demand"}})
+    usar_cliente(monkeypatch, ClienteFalso(erro=sobrecarga))
+
+    with pytest.raises(ia.ErroIA) as erro:
+        ia.responder("regras", [])
+    assert erro.value.status == 503
+    assert "sobrecarregada" in erro.value.mensagem
+
+
 def test_outros_erros_viram_502(monkeypatch, com_chave):
     usar_cliente(monkeypatch, ClienteFalso(erro=TimeoutError()))
 

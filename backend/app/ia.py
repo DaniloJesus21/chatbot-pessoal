@@ -55,6 +55,10 @@ def responder(instrucoes: str, conversa: list[dict]) -> str:
             raise ErroIA(
                 "Muitas perguntas ao mesmo tempo. Tente de novo em um minuto.", status=503
             ) from erro
+        if erro.code in (503, 504):  # modelo sobrecarregado do lado do Google
+            raise ErroIA(
+                "A IA está sobrecarregada agora. Tente de novo em instantes.", status=503
+            ) from erro
         raise ErroIA("O serviço de IA falhou. Tente de novo em instantes.") from erro
     except Exception as erro:  # rede fora do ar, tempo esgotado...
         raise ErroIA("Não foi possível falar com o serviço de IA.") from erro
