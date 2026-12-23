@@ -36,3 +36,11 @@ class RespostaChat(BaseModel):
     """O que a API devolve."""
 
     resposta: str
+
+
+class DocumentoExtraido(BaseModel):
+    """O que POST /documentos devolve: o texto que vai junto com cada pergunta."""
+
+    nome: str
+    texto: str
+    caracteres: int

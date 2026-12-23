@@ -29,4 +29,8 @@ MAX_DOCUMENTO = 50_000  # cerca de 12 mil tokens: sobra espaço e o custo fica b
 MAX_MENSAGEM_HISTORICO = 1_000
 MAX_HISTORICO = 10  # só as últimas mensagens dão contexto suficiente
 
+# Limites do arquivo enviado em POST /documentos
+MAX_ARQUIVO_BYTES = 5 * 1024 * 1024  # 5 MB
+MAX_PAGINAS_PDF = 100
+
 TEMPO_LIMITE_IA_MS = 30_000

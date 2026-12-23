@@ -9,11 +9,13 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.concurrency import run_in_threadpool
 
 from app import config, ia
-from app.esquemas import PedidoChat, RespostaChat
+from app.esquemas import DocumentoExtraido, PedidoChat, RespostaChat
+from app.extracao import ErroDocumento, extrair_texto
 from app.limite import LimitePorIP
 from app.prompt import montar_conversa, montar_instrucoes
 
@@ -41,7 +43,7 @@ def limitar_por_ip(request: Request) -> None:
     if espera:
         raise HTTPException(
             status_code=429,
-            detail="Você fez muitas perguntas seguidas. Espere um pouco e tente de novo.",
+            detail="Você fez muitos pedidos seguidos. Espere um pouco e tente de novo.",
             headers={"Retry-After": str(int(espera) + 1)},
         )
 
@@ -71,3 +73,48 @@ def chat(pedido: PedidoChat, responder: Annotated[Responder, Depends(obter_ia)])
     except ia.ErroIA as erro:
         raise HTTPException(status_code=erro.status, detail=erro.mensagem) from erro
     return RespostaChat(resposta=texto)
+
+
+async def ler_corpo_com_limite(request: Request) -> bytes:
+    """Lê o arquivo enviado em pedaços, parando assim que passar do limite.
+
+    Assim um arquivo enorme não chega a ser carregado inteiro na memória.
+    """
+    conteudo = bytearray()
+    async for pedaco in request.stream():
+        conteudo += pedaco
+        if len(conteudo) > config.MAX_ARQUIVO_BYTES:
+            limite_mb = config.MAX_ARQUIVO_BYTES // (1024 * 1024)
+            raise HTTPException(status_code=413, detail=f"O arquivo passa de {limite_mb} MB.")
+    return bytes(conteudo)
+
+
+@app.post(
+    "/documentos",
+    response_model=DocumentoExtraido,
+    dependencies=[Depends(limitar_por_ip)],
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+            },
+        }
+    },
+)
+async def documentos(
+    request: Request,
+    nome: Annotated[str, Query(min_length=1, max_length=200, description="Nome do arquivo")],
+) -> DocumentoExtraido:
+    """Recebe um PDF, Word (.docx) ou .txt no corpo do pedido e devolve o texto.
+
+    O arquivo vai direto no corpo (não em multipart) e fica só na memória:
+    nada é salvo no servidor.
+    """
+    conteudo = await ler_corpo_com_limite(request)
+    try:
+        # Ler PDF pesa na CPU: roda numa thread para não travar outros pedidos
+        texto = await run_in_threadpool(extrair_texto, conteudo, nome)
+    except ErroDocumento as erro:
+        raise HTTPException(status_code=erro.status, detail=erro.mensagem) from erro
+    return DocumentoExtraido(nome=nome, texto=texto, caracteres=len(texto))
